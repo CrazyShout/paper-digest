@@ -3,16 +3,20 @@ import test from "node:test";
 import { getNotebookData, getNotebookSearchIndex } from "../src/lib/navigation.js";
 import { buildDirectionReading, readerFeedbackUrl, validateDirectionReading } from "../src/lib/direction-reading.js";
 
-test("all directions retain primary and related papers in issue order, including a quiet current issue", async () => {
+test("all directions retain primary and related papers in issue order, including current 2026-11-21 coverage", async () => {
   const notebook = await getNotebookData("/paper-digest/");
   assert.equal(notebook.directionReading.length, notebook.tags.length);
   const reconstruction = notebook.directionReading.find((entry) => entry.id === "3d-reconstruction");
-  assert.equal(reconstruction.currentCount, 0);
-  assert.equal(reconstruction.latest.id, "2026-11-01-4d-gaussian");
+  assert.equal(reconstruction.currentCount, 1);
+  assert.equal(reconstruction.latest.id, "2026-11-21");
+  assert.equal(reconstruction.latest.papers[0].id, "url-sim-regulated-lidar-gaussian-simulation");
   const agentic = notebook.directionReading.find((entry) => entry.id === "agentic-driving");
-  assert.equal(agentic.currentPrimaryCount, 0);
-  assert.equal(agentic.currentCount, 1);
-  assert.equal(agentic.latest.papers[0].id, "bug2scenario-root-cause-regression");
+  assert.equal(agentic.currentPrimaryCount, 1);
+  assert.equal(agentic.currentCount, 2);
+  assert.equal(agentic.latest.papers[0].id, "molarx-vlm-domain-shift-repair");
+  const testing = notebook.directionReading.find((entry) => entry.id === "autonomous-driving-testing");
+  assert.equal(testing.currentPrimaryCount, 2);
+  assert.equal(testing.currentCount, 10);
   for (const direction of notebook.directionReading) {
     assert.ok(direction.issues.every((issue, i) => i === 0 || issue.date <= direction.issues[i - 1].date));
     const ids = direction.issues.flatMap((issue) => issue.papers.map((paper) => paper.id));

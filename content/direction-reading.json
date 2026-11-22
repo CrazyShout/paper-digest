@@ -1,388 +1,411 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-07",
+  "updatedAt": "2026-11-21",
   "directions": [
     {
       "id": "cooperative-autonomous-driving",
-      "issueId": "2026-11-06",
-      "changeSummary": "本期把协同的作用推进到两个不同环节：MirrorComm 用共同预测历史减少需要传输的观测，CoSafe 用路侧联合分配处理多车避险后的相互等待。通信压缩与控制协调各有收益，阅读时要分别看消息条件和车辆执行接口。",
+      "issueId": "2026-11-21",
+      "changeSummary": "When2Go 仅基于纯 LiDAR 编码构建有界 4×10×60 路线—时间冲突图，结合 64 条速度包络与反对称顺序门控 Ranked-Pairs 无环排序，以每 0.2 s 约 6,000 个数值的单包消息（float32 约 24 kB、16-bit 约 12 kB）在 V2Xverse、InterDrive 与 MDrive 上大幅降低交互碰撞；与前期 CoSafe 的路侧联合轨迹分配、MirrorComm 的预测通信压缩共同覆盖了协同规划冲突建模、特征传输与运行时安全干预。",
       "comparisons": [
         {
           "paperIds": [
-            "mirrorcomm-predictive-cooperative-communication",
-            "lr-v2x-loss-resilient-perception"
+            "when2go-route-time-conflict-cooperative-driving",
+            "cosafe-cooperative-runtime-assurance"
           ],
-          "reason": "MirrorComm 减少正常传输量，LR-V2X 从缺失消息中恢复特征。对照看预测历史、自车观测各自提供什么信息，以及两篇如何定义丢失和字节预算。"
+          "reason": "When2Go 在端到端规划内用路线—时间冲突图与 Ranked-Pairs 无环顺序门控协调车辆进入时序，CoSafe 则在既有策略外部由路侧协调多车安全参考轨迹。对照阅读可比较内生无环排序与外挂运行时接管在死锁消除和通信开销上的取舍。"
         },
         {
           "paperIds": [
-            "cosafe-cooperative-runtime-assurance",
-            "autoagent0-runtime-recovery"
+            "when2go-route-time-conflict-cooperative-driving",
+            "mirrorcomm-predictive-cooperative-communication"
           ],
-          "reason": "两篇都在既有驾驶策略外增加运行时模块：AutoAgent0 搜索单车恢复动作，CoSafe 分配多车候选轨迹。适合比较通行恢复与碰撞、死锁之间的取舍。"
+          "reason": "When2Go 每 0.2 s 广播约 6,000 个数值的单包消息（float32 约 24 kB、16-bit 约 12 kB，含 2.5D BEV 高分实例信息与规划/意图轨迹），MirrorComm 则通过两端共享预测历史削减感知特征传输。两者分别从路线—时间冲突规划抽象与感知特征冗余压缩降低 V2X 带宽负担。"
         }
       ],
       "connections": [
         {
-          "targetDirectionId": "autonomous-driving-testing",
+          "targetDirectionId": "autonomous-driving-security",
           "paperIds": [
-            "cosafe-cooperative-runtime-assurance",
-            "failure-boundary-profiles-driving"
+            "when2go-route-time-conflict-cooperative-driving",
+            "trpb-transferable-pretend-benign-cooperative-attack"
           ],
-          "reason": "行为边界评测可帮助把“干预后更能通过”与“应停车时仍会停”分开，补充协同总驾驶分数。",
-          "boundary": "这是可借用的诊断方式；两篇没有联合评测，也不能直接横比各自的分数。"
+          "reason": "When2Go 依赖邻居广播的实例消息与未来规划构建路线—时间冲突图，而 TrPB 展示了协作者在共视区保持一致、在盲区注入对抗扰动即可绕过逐帧校验；结合阅读有助于思考协同规划与协同感知各自的恶意节点防御边界。",
+          "boundary": "When2Go 评测 V2Xverse（未见 Town05）、InterDrive（2–8 车）与 MDrive（1–8 车）三套闭环基准，TrPB 评测 OPV2V/V2XSet/V2V4Real 中间层 BEV 特征融合检测。"
         }
       ],
       "followUps": [
         {
-          "text": "关注 MirrorComm 后续公开实现中的两端历史维护、重同步和失步恢复说明。",
+          "text": "关注 When2Go 从单车 LiDAR 拓展至相机输入、实车替代测试时强制推车（forced push）与 PID 转向控制后的闭环稳定性及堵死（livelock）控制。",
           "paperIds": [
-            "mirrorcomm-predictive-cooperative-communication"
+            "when2go-route-time-conflict-cooperative-driving"
           ]
         }
       ]
     },
     {
       "id": "agentic-driving",
-      "issueId": "2026-11-06",
-      "changeSummary": "本期关联进展来自 Bug2Scenario 的测试助手：语言模型提出场景，依据执行记录与人工复核，判断是否保留了原故障机制。它补充的是工具输出的验收方式；此前 DriveMind 的跨帧多假设仍是驾驶决策本身的近期阅读入口。",
+      "issueId": "2026-11-21",
+      "changeSummary": "本双周对驾驶智能体的语言推理机制得出正反两面关键发现：MoLaRx（NeurIPS 2026）揭示数值运动学提示压制视觉输入并借助因果激活修补修复跨城域漂移；Rethink-CF（NeurIPS 2026）更进一步在 SFT 与 GRPO/GDPO 全流程证明，加入回顾式反事实文本主要驱动决策倾向保守与降低横移机动率，而不改善对事故致因物体的视觉归因或空间遮罩选择性，提示代理链与纯文本自反仍待真视觉接地约束。",
       "comparisons": [
         {
           "paperIds": [
-            "bug2scenario-root-cause-regression",
-            "last-v2x-communication-failure-testing"
+            "rethink-cf-vlm-counterfactual-shortcut",
+            "molarx-vlm-domain-shift-repair"
           ],
-          "reason": "两篇都把语言提案接到确定性构造与执行。LAST-V2X 检查消息是否导致违规，Bug2Scenario 检查变体是否保留原故障机制；读它们可以区分“生成成功”与“问题得到回答”。"
+          "reason": "两篇 NeurIPS 2026 工作共同解剖驾驶 VLM 中的语言调制机制：MoLaRx 检查显式历史数值如何屏蔽相机视觉并定位迁移敏感层；Rethink-CF 验证结构化反事实问答标签如何通过语言条件化在不动视觉激活的情况下重塑输出决策分布。"
         },
         {
           "paperIds": [
-            "drivemind-multi-hypothesis-belief",
-            "cartender-counterfactual-language-driving"
+            "rethink-cf-vlm-counterfactual-shortcut",
+            "drivemind-multi-hypothesis-belief"
           ],
-          "reason": "DriveMind 让多个解释跨帧积累，Cartender 用同场景的替代指令观察行为变化。对照看语言状态怎样进入控制器，以及论文用了什么证据判断语言确实改变了动作。"
+          "reason": "DriveMind 在闭环中跨帧维护多假设置信度与连续信念，Rethink-CF 则敲响单凭文字反事实自述充当中间监督、却缺失空间与视觉因果校验时的语言幻觉警钟。"
         }
       ],
-      "connections": [],
+      "connections": [
+        {
+          "targetDirectionId": "end-to-end-autonomous-driving",
+          "paperIds": [
+            "rethink-cf-vlm-counterfactual-shortcut",
+            "reactbench-ad-imminent-hazard-reaction"
+          ],
+          "reason": "Rethink-CF 证明反事实文本偏向于语言统计重塑而不改变视觉接地，ReactBench-AD 在具身多相机评测上独立印证 Alpamayo 系列 CoT 超过 93% 命中停让言辞却未能带动动作专家有效刹车。",
+          "boundary": "Rethink-CF 当前基于 8 帧事故/正常视频与离散元动作对 5 个开源 VLM 做机制探测，而 ReactBench-AD 测的是连续 4 秒 3D 轨迹输出。"
+        }
+      ],
       "followUps": [
         {
-          "text": "留意 Bug2Scenario 后续是否补充完整执行证据与人工标注一致性，帮助读者复核“同一机制”的判断。",
+          "text": "对任何声明引入 CoT/CF 推理提升性能的驾驶 VLM 代理，增加‘正常视频中性文本注入误刹率’与‘因果/非因果物体遮罩对比’两项廉价诊断探针。",
           "paperIds": [
-            "bug2scenario-root-cause-regression"
-          ]
-        },
-        {
-          "text": "跟踪 DriveMind 的 tracker、控制器与训练配置发布，尤其是多假设数量和初始动作覆盖的控制设置。",
-          "paperIds": [
-            "drivemind-multi-hypothesis-belief"
+            "rethink-cf-vlm-counterfactual-shortcut",
+            "molarx-vlm-domain-shift-repair"
           ]
         }
       ]
     },
     {
       "id": "3d-reconstruction",
-      "issueId": "2026-11-01-4d-gaussian",
-      "changeSummary": "最近一次本方向专题同时补了两类时间表示与两项前馈构建方法。可以先分清规范空间形变和原生时空高斯，再看 Drive2Gauss、SplatFlux 如何把输入观测转成可渲染资产；表示方式与构建流程是两条独立的比较轴。",
+      "issueId": "2026-11-21",
+      "changeSummary": "URL-Sim 将静态背景、刚体车辆、基于 SMPL 骨骼蒙皮的行人与通用可变形物体统一进 2DGS 硬件光线追踪框架，并通过二次预算增长曲线与深度平滑、反射强度梯度引导的受控致密化（RGD）将全场景高斯基元严格限制在 3.00M。",
       "comparisons": [
         {
           "paperIds": [
-            "4dgs-hexplane-deformation",
-            "native-4d-gaussian-splatting"
+            "url-sim-regulated-lidar-gaussian-simulation",
+            "4dgs-hexplane-deformation"
           ],
-          "reason": "同名近似的两篇 4DGS，分别通过形变网络和四维联合高斯描述时间变化。先对照这层机制，再阅读后续方法，能避免把所有“4D 高斯”当成同一路线。"
+          "reason": "4D-GS 采用共享 HexPlane 形变网络驱动所有三维高斯基元，URL-Sim 则按目标类别显式划分为刚体框、SMPL 铰接行人与局部非刚性形变分支，并专门针对旋转式激光雷达引入了高斯基元总量上限控制。"
         },
         {
           "paperIds": [
-            "splatflux-latent-4d-gaussians",
-            "foundation4d-unified-perception-reconstruction"
+            "url-sim-regulated-lidar-gaussian-simulation",
+            "drive2gauss-multimodal-4d-reconstruction"
           ],
-          "reason": "SplatFlux 从视频潜变量解码高斯，Foundation4D 用多任务共享特征连接感知与重建。适合比较输入信息、动静分解与视频级处理，构建时延和渲染速度要分开看。"
+          "reason": "Drive2Gauss 侧重从多模态输入前馈预测动态高斯，URL-Sim 侧重逐场景优化下的显存预算收敛、行人铰接几何保真与光线追踪实时率（17.6–22.3 FPS）。"
         }
       ],
       "connections": [
         {
           "targetDirectionId": "dynamic-scene-representation",
           "paperIds": [
-            "native-4d-gaussian-splatting",
-            "ufmf-radar-kinematic-occupancy-forecasting"
+            "url-sim-regulated-lidar-gaussian-simulation",
+            "lo-world-joint-occupancy-lidar-forecasting"
           ],
-          "reason": "时间条件化和显式运动约束为持续场景表示提供两种阅读视角，可帮助比较状态怎样随时间变化。",
-          "boundary": "高斯视频重建与未来占据预测使用不同监督和输出；时间插值成绩不能直接作为未来预测证据。"
+          "reason": "URL-Sim 在已知序列上用受控 2DGS 重建高精度激光雷达点云，LO-World 则利用未来激光雷达光线深度监督增强未来三维语义占据与点云的联合外推。",
+          "boundary": "URL-Sim 需要完整序列观测与 3D 框初始化进行逐场景重建，LO-World 仅凭历史帧向未观测的未来 3 秒外推。"
         }
       ],
       "followUps": [
         {
-          "text": "后续资源更新时，分别核对完整数据与权重的可访问性、前馈场景解码耗时，以及独立视角的几何结果。",
+          "text": "关注 URL-Sim 在上游 3D 检测框或远距离行人 SMPL 姿态存在噪声时的鲁棒性及跨激光雷达线束迁移表现。",
           "paperIds": [
-            "drive2gauss-multimodal-4d-reconstruction",
-            "splatflux-latent-4d-gaussians"
+            "url-sim-regulated-lidar-gaussian-simulation"
           ]
         }
       ]
     },
     {
       "id": "dynamic-scene-representation",
-      "issueId": "2026-11-06",
-      "changeSummary": "EvoOcc 增加了迟到的高质量结果仍能修正当前占据的证据；UFMF 则研究运动线索怎样帮助未来占据保持移动物体的形状。两篇分别处理晚到校正和未来传播，不能把它们合并成一个“时序融合更好”的判断。",
+      "issueId": "2026-11-21",
+      "changeSummary": "LO-World 将 3D 语义占据网格与激光雷达点云统一编码到共享 BEV 潜空间，结合混合距离图—体素自编码器（LO-VAE）与 4 步流匹配（LO-Former）在单卡达到 45.20 Model FPS 与 26.26 FPS-E2E（含 6 帧双模态解码；加入框与地图条件后为 42.46 / 25.31 FPS），同步预测未来占据与点云，与前期 EvoOcc 的快慢异步占据演化形成互补。",
       "comparisons": [
         {
           "paperIds": [
-            "evoocc-fast-slow-occupancy-evolution",
-            "roadocc-persist-transport-refresh"
+            "lo-world-joint-occupancy-lidar-forecasting",
+            "evoocc-fast-slow-occupancy-evolution"
           ],
-          "reason": "EvoOcc 更新快慢模型之间的残差，RoadOcc 决定运动补偿后的历史内容是否还应参与融合。对照读可以分清“把旧状态搬到当前”与“判断旧状态是否有效”。"
+          "reason": "LO-World 通过共享 BEV 潜空间与混合距离图—体素解码联合预测未来 3 秒占据与点云，EvoOcc 则关注在线推理时如何用快分支特征修正迟到的慢分支占据状态。"
         },
         {
           "paperIds": [
-            "evoocc-fast-slow-occupancy-evolution",
-            "panobench-panoptic-occupancy-benchmark"
+            "lo-world-joint-occupancy-lidar-forecasting",
+            "ufmf-radar-kinematic-occupancy-forecasting"
           ],
-          "reason": "EvoOcc 的体积均分、动态类别与表面结果存在取舍；PanoBench 进一步区分体积、首个表面和实例。两篇一起读有助于看清一次改进究竟保住了哪种场景信息。"
+          "reason": "两篇均面向高帧率未来 4D 占据预测：UFMF 在输入端注入毫米波雷达多普勒运动先验，LO-World 在共享 BEV 潜空间通过单次上下文缓存与 4 步流匹配同步生成占据和点云。"
         }
       ],
-      "connections": [],
+      "connections": [
+        {
+          "targetDirectionId": "world-models",
+          "paperIds": [
+            "lo-world-joint-occupancy-lidar-forecasting",
+            "retime-compose-world-model-scene-response"
+          ],
+          "reason": "LO-World 用 4 步流匹配在共享 BEV 潜空间预测三维占据与点云演化，ReTime-Compose 则审计并修复视频世界模型在反事实动作下的三维深度响应斜率。",
+          "boundary": "LO-World 在开环验证集上评估未来占据与点云预测精度（且在未见过的倒车轨迹下存在退化），ReTime-Compose 则专门评测加减速与横移反事实指令下的三维几何位移响应。"
+        }
+      ],
       "followUps": [
         {
-          "text": "关注 EvoOcc 后续在不规则到达、长时间运行和完整流水线峰值时延上的结果。",
+          "text": "基于 LO-World 已公开的代码与 HuggingFace 权重，测试加入少量倒车与大曲率掉头轨迹微调能否消除罕见机动下的前景几何退化。",
           "paperIds": [
-            "evoocc-fast-slow-occupancy-evolution"
-          ]
-        },
-        {
-          "text": "留意 UFMF 使用预测语义历史时的结果，区分运动先验收益与前端输入质量。",
-          "paperIds": [
-            "ufmf-radar-kinematic-occupancy-forecasting"
+            "lo-world-joint-occupancy-lidar-forecasting"
           ]
         }
       ]
     },
     {
       "id": "autonomous-driving-security",
-      "issueId": "2026-11-06",
-      "changeSummary": "本期安全方向新增的是运行时保障证据：CoSafe 将保护范围从单车候选检查扩展到多车协调，并显示总体违规减少仍可能伴随VAD 的死锁次数增加。防护效果因此需要按行为类型阅读，而不只看汇总成功率。",
+      "issueId": "2026-11-21",
+      "changeSummary": "TrPB 针对车车协同感知提出零查询可迁移的“伪装良性”黑盒攻击与基于区域预测/字典组合的摊销实时生成器 RT-TrPB（40.18–55.54 ms）：在共视高置信区保持特征一致以通过逐帧检测，同时在低置信盲区与不可见区注入跨模型扰动；作者并配套提出融合单帧特征一致性、运动补偿时序校验与四态身份历史信任的防御插件 STTrust（同时伴随良性接受率与位姿敏感权衡）。",
       "comparisons": [
         {
           "paperIds": [
-            "cosafe-cooperative-runtime-assurance",
-            "autoagent0-runtime-recovery"
+            "trpb-transferable-pretend-benign-cooperative-attack",
+            "cosafe-cooperative-runtime-assurance"
           ],
-          "reason": "AutoAgent0 展示主动恢复比保守停车更能继续行驶，也带来额外碰撞；CoSafe 展示联合干预仍有剩余死锁。对照看模块的动作权限、回退方式与保护代价。"
+          "reason": "TrPB 揭示了协同感知中恶意节点利用共视区伪装并在盲区投毒的风险及 STTrust 时序信任防御，CoSafe 则在控制层由路侧协调多车安全轨迹。两者分别处理特征融合层的投毒免疫与控制层的冲突干预。"
+        },
+        {
+          "paperIds": [
+            "trpb-transferable-pretend-benign-cooperative-attack",
+            "awcr-weather-context-cooperative-repair"
+          ],
+          "reason": "AWCR 展示了恶劣天气下目标框外背景点云变化引起协同检测漏检并做局部候选修复；TrPB 则主动在自车低置信盲区注入对抗特征扰动。对照阅读有助于区分自然天气背景退化与恶意盲区投毒。"
         }
       ],
       "connections": [
         {
           "targetDirectionId": "cooperative-autonomous-driving",
           "paperIds": [
-            "cosafe-cooperative-runtime-assurance",
-            "last-v2x-communication-failure-testing"
+            "trpb-transferable-pretend-benign-cooperative-attack",
+            "mirrorcomm-predictive-cooperative-communication"
           ],
-          "reason": "LAST-V2X 对消息失效的配对执行思路，可为阅读协同保障系统的通信前提提供参照。",
-          "boundary": "CoSafe 的混部结果没有验证恶意节点或完整通信攻击模型；LAST-V2X 也主要研究故障注入，不能直接当作攻击防御对照。"
+          "reason": "MirrorComm 在收发两端维护共享世界模型预测历史以压缩传输特征；STTrust 的跨帧信任衰减同样利用了时序一致性，两者可结合探索兼具低带宽与抗盲区投毒的协同感知协议。",
+          "boundary": "MirrorComm 面向良性通信带宽压缩，TrPB/STTrust 面向单恶意节点黑盒对抗与防御。"
         }
       ],
       "followUps": [
         {
-          "text": "后续版本若扩展通信或车辆动作接口，关注它如何处理不服从接管、过期状态和无可行轨迹的情况。",
+          "text": "关注 TrPB 与 STTrust 在多恶意节点协同合谋或攻击者动态穿插正常帧以规避信任衰减时的攻防表现。",
           "paperIds": [
-            "cosafe-cooperative-runtime-assurance"
+            "trpb-transferable-pretend-benign-cooperative-attack"
           ]
         }
       ]
     },
     {
       "id": "autonomous-driving-testing",
-      "issueId": "2026-11-06",
-      "changeSummary": "本期把失败样本的用途拆得更细：Bug2Scenario 关注一个故障能否扩展成同机制回归族，Failure-Boundary Profiles 关注策略在哪些条件下尝试、通过或停车。找到更多失败与看清版本变化，是互补的测试目标。",
+      "issueId": "2026-11-21",
+      "changeSummary": "本双周围绕反事实基准构造、规划—感知故障拆解与因果真假检验深化测试方法论：ReactBench-AD 在真实多摄连续帧上合成 3D 突发障碍（ReactNAV/ReactPAI），以成对轨迹差定位 VLA/WAM 急刹缺失；Old-School Planners 借冻结同一套 UniAD 感知实现感知误差与规划器失误的 31/182 独立剥离；Rethink-CF 用遮罩致因物/无关物与中性文本注入检出虚假推理偏移；ReTime-Compose（v2）与 WayPOP 则分别推进世界模型三维物理响应审计与 5 路环视全景开放集跟踪。",
       "comparisons": [
         {
           "paperIds": [
-            "bug2scenario-root-cause-regression",
-            "last-v2x-communication-failure-testing"
+            "reactbench-ad-imminent-hazard-reaction",
+            "retime-compose-world-model-scene-response"
           ],
-          "reason": "LAST-V2X 用消息车和真值影子车分开信息故障与物理违规，Bug2Scenario 用原 seed 的证据判断机制是否保留。对照它们的验收条件，比比较生成场景数更有用。"
+          "reason": "两篇工作同构设计像素级“原场景 vs 编辑/反事实场景”配对评估：ReTime-Compose 利用路采重采样和双目视图检验世界模型对自车指令的三维几何响应，ReactBench-AD 则把 Blender 3D 行人与静止车合成进多帧真实路测校验规划器面对新增致因障碍物的因果避险。"
         },
         {
           "paperIds": [
-            "failure-boundary-profiles-driving",
-            "planner-surrogate-safety-critical-training"
+            "old-school-planners-vs-learned-driving",
+            "failure-boundary-profiles-driving"
           ],
-          "reason": "代理生成训练报告了修补后的碰撞率变化，行为边界论文则展示通过率提高可能伴随停车能力下降。它们提示读者分别追踪被修复的失败和新增的行为退步。"
+          "reason": "Failure-Boundary Profiles 用行为档案拆解常规通行率与受阻停车间的矛盾；Old-School Planners 则采用统一上游感知下替换 16 种教材规划器直接把端到端碰撞事故精确剥离出规划器本身的可避免责任。"
+        },
+        {
+          "paperIds": [
+            "waypop-panoramic-open-set-tracking",
+            "driveoss-open-set-anomaly-benchmark"
+          ],
+          "reason": "DriveOSS 在真实激光雷达序列上评测单帧 3D 开放集语义与异常分割，WayPOP 将评测扩展至 5 路环视相机与同步点云的跨视角长时序全景跟踪。"
         }
       ],
       "connections": [
         {
-          "targetDirectionId": "lidar-anomaly-segmentation",
+          "targetDirectionId": "world-models",
           "paperIds": [
-            "reinseg-bounded-multimodal-anomaly",
-            "driveoss-open-set-anomaly-benchmark"
+            "retime-compose-world-model-scene-response",
+            "world-model-simulator-admissibility"
           ],
-          "reason": "两篇异常感知工作把“多了信息”与“换了接口或阈值”分开，为其他方向设计公平的版本比较提供具体例子。",
-          "boundary": "STU 与 DriveOSS 的标签、训练信息和工作点不同，应迁移比较思路，不能直接混排指标。"
+          "reason": "无重缩放三维场景响应斜率 alpha 为判断世界模型能否作为合格闭环测试模拟器提供了直接的物理几何准入指标。",
+          "boundary": "ReTime-Compose 的真值审计基于直线或温和曲率路段的日志重采样与双目基线，大曲率急转弯仍需结合三维重建资产评估。"
         }
       ],
       "followUps": [
         {
-          "text": "跟踪 Bug2Scenario 的完整故障证据和 Failure-Boundary Profiles 的评分版本，确认后续发布是否改变可复核范围。",
+          "text": "利用已开源的 niktheod/reactbench-ad 与 HUGSIM（hyzhou404/HUGSIM）建立双维度安全门禁：既跑高危 3D 插入反事实配对，也附挂 Hybrid A* + optim 同感知规则基线与非致因物体遮罩校验。",
           "paperIds": [
-            "bug2scenario-root-cause-regression",
-            "failure-boundary-profiles-driving"
+            "reactbench-ad-imminent-hazard-reaction",
+            "old-school-planners-vs-learned-driving",
+            "rethink-cf-vlm-counterfactual-shortcut"
           ]
         }
       ]
     },
     {
       "id": "end-to-end-autonomous-driving",
-      "issueId": "2026-11-06",
-      "changeSummary": "RFWorld 为“未来知识怎样服务规划”增加了一条直接评分路径：未来监督塑造共享记忆，候选轨迹在推理时读取它。本期行为边界评测则提醒读者，规划分数或通过率改善后，还要看应停车一侧是否退步。",
+      "issueId": "2026-11-21",
+      "changeSummary": "本双周从推理延迟、经典对照、语言捷径与突发避险全面审视端到端驾驶：SWIFT 以双 GPU 异步解耦在 NAVSIM（94.2 PDMS）、Bench2Drive（80.30 DS）与 Waymo E2E 隐藏测试（8.0050 RFS）刷新延迟-精度边界；ReactBench-AD 揭露主流 VLA/WAM 开箱几乎不对路径障碍急刹且 RL 随常规分数上涨而丢失安全反应（ReactTrain 微调可恢复 +41.4 pp）；Rethink-CF（NeurIPS 2026）拆解 CF 推理充当脱离视觉证据的保守语言捷径；Old-School Planners 在冻结 UniAD 感知上证明无图经典规划能大幅超越原学习头；MoLaRx（NeurIPS 2026）则以去数值文本与分层修补解决跨城域偏移。",
       "comparisons": [
         {
           "paperIds": [
-            "rfworld-rollout-free-trajectory-evaluation",
-            "driveunitok-unified-world-action-latent"
+            "swift-asynchronous-world-action-driving",
+            "old-school-planners-vs-learned-driving"
           ],
-          "reason": "DriveUniTok 把视觉、几何和运动放入统一 token，RFWorld 把未来监督放入共享 BEV 记忆。对照看未来信息进入了表示的哪一层、最终由哪个动作接口使用，而非只按模型大小分类。"
+          "reason": "两篇论文指向同一端到端架构问题：Old-School Planners 将 UniAD 原生学习头换为 16 个规则组合后于 HUGSIM 上大胜（41.8 对 32.0），揭示感知后段学习头的碰撞漏洞；SWIFT 则保留端到端流式生成底座并引入 6 指标轻量候选评分器来显式约束碰撞与可行驶区域合规（NC 99.1 / DAC 99.9 / 94.2 PDMS）。"
         },
         {
           "paperIds": [
-            "failure-boundary-profiles-driving",
-            "drivemind-multi-hypothesis-belief"
+            "reactbench-ad-imminent-hazard-reaction",
+            "rethink-cf-vlm-counterfactual-shortcut"
           ],
-          "reason": "DriveMind 的平均成功率提升伴随有信号路口和效率退步；行为边界论文给出更细的诊断方式。适合先读分场景结果，再回头理解汇总指标。"
+          "reason": "两篇共同完成对 VLM/VLA 推理幻觉的实证：Rethink-CF 在 8,005 视频与 GRPO/GDPO 上发现反事实推理并不提高致因物体视觉定位与遮罩灵敏度，仅通过语言拉偏行动概率；ReactBench-AD 则在具身轨迹上证明 CoT 即使说出 slow/stop 仍常未落地为有效急刹。"
+        },
+        {
+          "paperIds": [
+            "molarx-vlm-domain-shift-repair",
+            "rfworld-rollout-free-trajectory-evaluation"
+          ],
+          "reason": "RFWorld 压缩未来语义监督辅助轨迹打分；MoLaRx 移除数值运动学文本提示并引入三帧连续视觉与因果激活修补（CISR）治理跨城市分布迁移。"
         }
       ],
       "connections": [],
       "followUps": [
         {
-          "text": "RFWorld 后续实现若公开，优先对照候选数量、感知前端和完整计时范围，保持与论文设置一致。",
+          "text": "将常规开环/闭环模型同时放入突发障碍配对基准（ReactBench-AD）与同感知规则替代对照（Hybrid A* + optim）检出真实现实短板，再检验配对刹车微调与轻量旁路视觉载体能否协同收敛。",
           "paperIds": [
-            "rfworld-rollout-free-trajectory-evaluation"
+            "reactbench-ad-imminent-hazard-reaction",
+            "old-school-planners-vs-learned-driving",
+            "swift-asynchronous-world-action-driving"
           ]
         }
       ]
     },
     {
       "id": "world-models",
-      "issueId": "2026-11-06",
-      "changeSummary": "本期出现两种不以生成完整视频为终点的用法：MirrorComm 用共同预测状态减少通信，RFWorld 用含未来信息的共享记忆评价轨迹。它们与前期的统一世界—动作 token 构成并行路线，阅读重点是预测知识怎样被下游任务使用。",
+      "issueId": "2026-11-21",
+      "changeSummary": "本双周世界模型方向汇聚两条主线：SWIFT 通过“1 Hz 慢速 2B Video DiT 缓存只读世界 K/V + <20 ms 冻结轻量视觉载体 + 0.3B Action DiT”实现双卡异步加速（NAVSIM 94.2 PDMS，比同步快 4.7 倍，Bench2Drive 80.30 DS 并经注入延迟实证亚百毫秒需求）；ReTime-Compose（v2 上线项目主页）利用重采样日志与 KITTI 双目参考发现五款开源世界模型三维场景响应最高仅 0.23，并以动静解耦前向泼溅在免训练条件下恢复几何响应。",
       "comparisons": [
         {
           "paperIds": [
-            "rfworld-rollout-free-trajectory-evaluation",
-            "adaptive-wam-early-exit-planning"
+            "swift-asynchronous-world-action-driving",
+            "retime-compose-world-model-scene-response"
           ],
-          "reason": "Adaptive-WAM 判断扩散网络算到哪一层即可规划，RFWorld 取消逐候选的未来展开。两篇都调整未来建模的计算位置，但候选数、评分器和计时范围不同。"
+          "reason": "SWIFT 通过跳过推理期视频解码并与轻量实时载体异步拼合将高维视频 DiT 带入 110–198 ms 决策预算，而 ReTime-Compose v2 利用立体视差和重采样真值审计现有世界模型是否在物理几何上真实服从速度与横移规划指令。"
         },
         {
           "paperIds": [
-            "rfworld-rollout-free-trajectory-evaluation",
-            "driveunitok-unified-world-action-latent"
+            "swift-asynchronous-world-action-driving",
+            "lo-world-joint-occupancy-lidar-forecasting"
           ],
-          "reason": "统一可解码 token 与共享评分记忆服务不同接口。可对照它们保留哪些未来信息、怎样训练，以及哪些规划结果来自额外训练或选择步骤。"
+          "reason": "SWIFT 利用 2B 参数 2D/多摄视频流式扩散预训练世界表示驱动快速动作头并配合轻量 5.2M 评分器夺得 94.2 PDMS；LO-World 则直接在共享 BEV 潜空间联合预测未来 3 秒 3D 占据与 LiDAR 点云（端到端 >25 FPS）。"
+        },
+        {
+          "paperIds": [
+            "retime-compose-world-model-scene-response",
+            "rfworld-rollout-free-trajectory-evaluation"
+          ],
+          "reason": "RFWorld 绕过显式未来视频展开、直接用共享记忆评估候选轨迹；ReTime-Compose 则解释了为何直接让现有视频世界模型按候选轨迹展开往往无法产生真实场景响应，并给出免训练几何重合成方案。"
         }
       ],
       "connections": [
         {
-          "targetDirectionId": "cooperative-autonomous-driving",
+          "targetDirectionId": "3d-reconstruction",
           "paperIds": [
-            "mirrorcomm-predictive-cooperative-communication",
-            "lr-v2x-loss-resilient-perception"
+            "retime-compose-world-model-scene-response",
+            "url-sim-regulated-lidar-gaussian-simulation"
           ],
-          "reason": "预测编码和条件重建把世界模型的用途扩展到消息组织，可为关注表示压缩的读者提供另一类任务。",
-          "boundary": "这两篇的直接证据是协同检测与通信预算；它们不是可交互驾驶世界模拟器的验证。"
+          "reason": "ReTime-Compose 需要分离静态背景（按空间位置重采样）与动态交通（按物理时刻保持），URL-Sim 的动静混合 2DGS 场景图为更精确的反事实重合成提供了显式几何载体。",
+          "boundary": "ReTime-Compose 采用前馈单次推理无需逐场景优化，而 URL-Sim 属于逐场景迭代拟合的高保真激光雷达仿真器。"
         }
       ],
       "followUps": [
         {
-          "text": "本期资源栏已记录 Adaptive-WAM v2；后续阅读应先核对新增内容与原报告固定版本的差异，再更新结论。",
+          "text": "在同步或异步多视角世界-动作框架上同步检验场景几何响应斜率 alpha 与突发近障急刹测试（ReactBench-AD），确认轻量新鲜特征通路是否兼顾几何响应与急险制动。",
           "paperIds": [
-            "adaptive-wam-early-exit-planning"
+            "swift-asynchronous-world-action-driving",
+            "retime-compose-world-model-scene-response",
+            "reactbench-ad-imminent-hazard-reaction"
           ]
         }
       ]
     },
     {
       "id": "radar-occupancy-representation",
-      "issueId": "2026-11-06",
-      "changeSummary": "UFMF 将雷达运动线索用于未来占据中的特征搬运，延续了本方向从测量、场景状态到未来运动的阅读链。其预测模块速度以语义历史已经就绪为前提，应与前期的原始信号仿真和在线分割分层比较。",
+      "issueId": "2026-11-21",
+      "changeSummary": "L-SPMAE（Rethinking Radar 3D Perception）挑战了 4D 雷达必须先经 CFAR 裁剪为稀疏点云的惯例，通过在原始 4D 频谱上模拟跨仓频谱泄漏损坏并将多普勒作为空间轴（x-y-D）直接预训练通用 PTv3 骨干，在 K-Radar 上取得 55.9 AP_BEV / 50.1 AP_3D，代价是训练与推理耗时约为稀疏点云的 9.5 倍和 11 倍。",
       "comparisons": [
         {
           "paperIds": [
-            "ufmf-radar-kinematic-occupancy-forecasting",
+            "leakage-mae-raw-radar-spectra-perception",
             "aurasim-dynamic-fmcw-radar-simulation"
           ],
-          "reason": "AuRaSim 解释局部表面运动怎样形成多普勒回波，UFMF 研究回波运动线索怎样进入预测。前者帮助理解测量来源，后者展示下游用法，不能把两者当作相同输入级别的模型。"
+          "reason": "AuRaSim 从电磁光线追踪与目标表面微动正向合成原始 ADC 与 RD 频谱，L-SPMAE 则在未裁剪的 4D 雷达频谱上模拟频谱泄漏跨仓扩散开展自监督掩码预训练。两篇分别从正向物理仿真与逆向自监督表征学习利用了原始雷达频谱。"
         },
         {
           "paperIds": [
-            "ufmf-radar-kinematic-occupancy-forecasting",
-            "streamrps-streaming-radar-panoptic"
+            "leakage-mae-raw-radar-spectra-perception",
+            "ufmf-radar-kinematic-occupancy-forecasting"
           ],
-          "reason": "StreamRPS 逐扇区输出当前语义与实例，UFMF 从历史状态预测未来。对照看标签来源、输出时间范围，以及“实时”是否包含采集、前处理与完整系统。"
+          "reason": "L-SPMAE 把多普勒维提升为三维空间坐标轴（x-y-D）以分离静止杂波与运动目标，UFMF 则在高层体素空间利用多普勒径向速度构造运动先验预测未来占据。"
         }
       ],
-      "connections": [
-        {
-          "targetDirectionId": "dynamic-scene-representation",
-          "paperIds": [
-            "ufmf-radar-kinematic-occupancy-forecasting",
-            "evoocc-fast-slow-occupancy-evolution"
-          ],
-          "reason": "运动先验与晚到结果校正分别回答状态如何传播、何时被修正，适合放在一起理解时序占据。",
-          "boundary": "两篇的输入、目标和延迟设置不同，互补机制尚未在同一流水线中联合验证。"
-        }
-      ],
+      "connections": [],
       "followUps": [
         {
-          "text": "关注 UFMF 的完整实现、预测语义历史设置与不同雷达安装结果，进一步判断运动先验的适用范围。",
+          "text": "探索在 L-SPMAE 预训练编码器前端引入非可微但无需 CFAR 精调的粗粒度能量门控，将 1.3 it/s 的 4D 频谱推理速度推向车载实时需求。",
           "paperIds": [
-            "ufmf-radar-kinematic-occupancy-forecasting"
-          ]
-        },
-        {
-          "text": "AuRaSim 的11月6日资源记录仍标为实现未发布；后续区分项目网页更新与仿真器代码真正开放。",
-          "paperIds": [
-            "aurasim-dynamic-fmcw-radar-simulation"
+            "leakage-mae-raw-radar-spectra-perception"
           ]
         }
       ]
     },
     {
       "id": "lidar-anomaly-segmentation",
-      "issueId": "2026-11-06",
-      "changeSummary": "ReinSeg 给出了图像精化冻结 LiDAR 评分器输入的匹配对照，补充了此前 LIDO 的正常类表征和 NDP 的分数调整路线。与上期 DriveOSS 合读，重点从“异常排序是否更好”进一步落到接口适配、阈值和已知语义的代价。",
+      "issueId": "2026-11-21",
+      "changeSummary": "WayPOP 构建了首个基于 Waymo 的全景开放集分割与跨视角跟踪基准（80 个序列变体、5 路环视相机、同步激光雷达光线更新点云与 53,452 个未知实例掩码），揭示了判别式开放词汇分割器在未知类 PQ 上的普遍失效，以及跨相机视角跳变对未知物持续跟踪（wAQ）构成的严峻挑战。",
       "comparisons": [
         {
           "paperIds": [
-            "reinseg-bounded-multimodal-anomaly",
-            "lido-lidar-anomaly-segmentation",
-            "ndp-lidar-distribution-prior"
+            "waypop-panoramic-open-set-tracking",
+            "reinseg-bounded-multimodal-anomaly"
           ],
-          "reason": "三篇分别改变输入特征、正常类表征和异常分数。先区分真实图像、合成异常与 void 监督，以及原始参考和适配后参考，再理解各自增益。"
+          "reason": "ReinSeg 在 STU 基准上利用多视角相机图像精化激光雷达三维点云的异常得分，WayPOP 则在 5 路环视图像开放集分割器（RbA）中融合同步激光雷达点云以提升未知物 PQ 并评测跨相机时序跟踪。"
         },
         {
           "paperIds": [
-            "reinseg-bounded-multimodal-anomaly",
+            "waypop-panoramic-open-set-tracking",
             "driveoss-open-set-anomaly-benchmark"
           ],
-          "reason": "ReinSeg 的检索与投影接口在 AP、FPR95 上排序不同，DriveOSS 把固定阈值后的已知类语义损失单列。两篇适合共同提醒读者：排序、阈值化分割和正常点误报是不同问题。"
+          "reason": "DriveOSS 与 WayPOP 均强调在保持已知语义类别性能的同时评测未知障碍物：DriveOSS 聚焦单帧真实点云的固定阈值开放集分割，WayPOP 则递进评测单帧（VI-OSPS）、前视时序（FV-OSPT）与环视多相机全景跟踪（MV-OSPT）。"
         }
       ],
       "connections": [
         {
-          "targetDirectionId": "dynamic-scene-representation",
+          "targetDirectionId": "3d-reconstruction",
           "paperIds": [
-            "reinseg-bounded-multimodal-anomaly",
-            "panobench-panoptic-occupancy-benchmark"
+            "waypop-panoramic-open-set-tracking",
+            "url-sim-regulated-lidar-gaussian-simulation"
           ],
-          "reason": "全景占据把身份与遮挡形状纳入评价，可启发异常感知读者从点分数继续看物体级结果。",
-          "boundary": "PanoBench 的真实完整形状含生成先验，当前也不是开放集异常标注；需要检查未知形状是否被标签处理改变。"
+          "reason": "WayPOP 的激光雷达更新主要通过网格光线截断修改测距（Range），若结合 URL-Sim 的视角相关反射强度与 Ray-Drop 建模，可进一步提升合成未知物在点云强度通道上的真实感。",
+          "boundary": "WayPOP 采用离线 PBR 与几何光线投射批量合成基准序列，URL-Sim 面向真实路采序列的神经高斯重建。"
         }
       ],
       "followUps": [
         {
-          "text": "跟踪 DriveOSS 数据和权重开放，以及 ReinSeg 跨安装设置的后续说明；资源可用性与方法效果分别记录。",
+          "text": "基于 WayPOP 公开的 devkit 与 HuggingFace 数据集，测试利用三维点云坐标卡尔曼滤波替代纯二维外观匹配（DEVA）对跨相机未知物关联质量 wAQ 的提升。",
           "paperIds": [
-            "driveoss-open-set-anomaly-benchmark",
-            "reinseg-bounded-multimodal-anomaly"
+            "waypop-panoramic-open-set-tracking"
           ]
         }
       ]

@@ -216,3 +216,15 @@
 | reinseg-bounded-multimodal-anomaly | ReinSeg: Retrieval-Guided Bounded Multimodal Refinement for 3-D Road Anomaly Segmentation | 2611.02648 | 2026-11-06 |
 | failure-boundary-profiles-driving | Beyond Infraction Scores: Failure-Boundary Profiles for Closed-Loop Evaluation of Driving and Robot Navigation Agents | 2611.06453 | 2026-11-06 |
 | bug2scenario-root-cause-regression | Bug2Scenario: Root-Cause-Preserving Test Scenario Amplification for Autonomous Driving Software | 2611.06229 | 2026-11-06 |
+| when2go-route-time-conflict-cooperative-driving | Route-Time Conflict Maps for Cooperative End-to-End Autonomous Driving | 2611.13494 | 2026-11-21 |
+| trpb-transferable-pretend-benign-cooperative-attack | Zero-Query Transferable Pretend Benign Attacks with Amortized Online Generation for Cooperative Perception | 2611.09256 | 2026-11-21 |
+| leakage-mae-raw-radar-spectra-perception | Rethinking Radar 3D Perception: Representation Learning from Raw Spectra | 2611.12334 | 2026-11-21 |
+| lo-world-joint-occupancy-lidar-forecasting | LO-World: Unified BEV Latent Modeling for Joint 4D Occupancy and LiDAR Forecasting | 2611.11912 | 2026-11-21 |
+| url-sim-regulated-lidar-gaussian-simulation | URL-Sim: Unified and Regulated LiDAR Simulation for High-Fidelity Reconstruction of Dynamic Driving Scenes | 2611.12932 | 2026-11-21 |
+| waypop-panoramic-open-set-tracking | WayPOP: A Panoramic Open-Set Panoptic Tracking Benchmark | 2611.05801 | 2026-11-21 |
+| retime-compose-world-model-scene-response | Driving World Models Move the Camera, Not the Scene | 2611.15260 | 2026-11-21 |
+| molarx-vlm-domain-shift-repair | Locating and Repairing Domain Shift in VLM Trajectory Planning | 2611.10720 | 2026-11-21 |
+| reactbench-ad-imminent-hazard-reaction | ReactBench-AD: Do Driving VLAs and World-Action Models React to Imminent Hazards in Their Path? | 2611.20011 | 2026-11-21 |
+| old-school-planners-vs-learned-driving | Old-School Planners Drive (Sometimes) Better Than Learned Ones | 2611.25138 | 2026-11-21 |
+| swift-asynchronous-world-action-driving | SWIFT: Slow World, Instant Freshness, and Timely Action for Asynchronous Autonomous Driving | 2611.23813 | 2026-11-21 |
+| rethink-cf-vlm-counterfactual-shortcut | Teaching VLMs What to Say, Not How to Reason: Rethinking Counterfactual Reasoning in Autonomous Driving | 2611.24376 | 2026-11-21 |
