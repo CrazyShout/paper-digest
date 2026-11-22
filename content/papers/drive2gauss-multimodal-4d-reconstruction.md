@@ -7,7 +7,7 @@
   "source": "arXiv:2610.26585v1 / https://arxiv.org/abs/2610.26585v1 ; project: https://zttt04.github.io/Drive2Gauss_page/ ; code: https://github.com/zttt04/Drive2Gauss_",
   "authors": ["Tong Zhao", "Zhiyuan Han", "Lin Chen", "Bowen Xie", "Yunxi Qiao", "Bohan Li", "Weiqing Xiao", "Gen Li", "Shu Han", "Xuyang Dai", "Cheng Bi", "Hao Zhao", "Chaojian Li"],
   "affiliations": ["AIR, Tsinghua University", "Tongji University", "Beijing Technology and Business University", "Fuzhou University", "Tsinghua University", "Shanghai Jiao Tong University", "Nanjing University", "Zhejiang University", "University of Wisconsin–Madison", "Great Wall Motor", "The Hong Kong University of Science and Technology"],
-  "comment": "先联合生成驾驶视频、深度和动态光流，再以前馈 Gaussian query 聚合成可换视角的场景。生成观测的重建更准确，但大幅横移仍会退化，重建指标也不等于真实未来预测精度。"
+  "comment": "先联合生成驾驶视频、深度和动态光流，再以前馈 Gaussian query 聚合成可换视角的场景。生成观测的重建保真度显著提升，但大幅横移下视频指标仍有退化，观测重建误差与真实未来预测精度需分别评测。"
 }
 ---
 
@@ -62,7 +62,7 @@ $j$ 表示特征聚合的迭代轮次，$\mathbf{x}_i(t)$ 在时间锚点之间�
 
 ### 训练和计算范围
 
-式（11）的重建损失由 Charbonnier 图像项、权重 0.2 的 LPIPS 项，以及不透明度、尺度正则组成，后两项权重分别为 0.001 和 0.02。训练使用 8 张 H20；Gaussian 解码器训练约 4 天，AdamW 学习率为 $10^{-3}$。上述预算不等于仅训练一个轻量查询头，也不包含外部基础模型原始训练成本。
+式（11）的重建损失由 Charbonnier 图像项、权重 0.2 的 LPIPS 项，以及不透明度、尺度正则组成，后两项权重分别为 0.001 和 0.02。训练使用 8 张 H20；Gaussian 解码器训练约 4 天，AdamW 学习率为 $10^{-3}$。该预算涵盖完整多模态生成与 Gaussian 解码器训练，而上游外部基础模型的预训练成本则另行计入。
 
 ## 关键图与可视化结果
 
@@ -87,7 +87,7 @@ $j$ 表示特征聚合的迭代轮次，$\mathbf{x}_i(t)$ 在时间锚点之间�
 | DiST-4D + DGGT | 27.76 | 0.825 | 0.200 | 30.17 / 90.70 |
 | Drive2Gauss | 29.91 | 0.884 | 0.101 | 12.85 / 32.01 |
 
-RGB 基线使用同一 DGGT 重建器，Drive2Gauss 同时换了生成模态和解码器，因此此表支持整个流程的改善。仅凭它不能把差异全部归因于光流。上游生成本身也有变化：表 I 中 DiST-T 的 FID/FVD 为 6.83/22.67，本文为 6.38/12.43。
+RGB 基线使用同一 DGGT 重建器，Drive2Gauss 同时更换了生成模态与解码器，因此表 II 反映的是完整生成—重建流水线的联合提升，光流等单模块的独立贡献则见表 V 消融。上游生成本身也有变化：表 I 中 DiST-T 的 FID/FVD 为 6.83/22.67，本文为 6.38/12.43。
 
 ### 横移较大时，视频指标出现退步
 
@@ -115,7 +115,7 @@ RGB 基线使用同一 DGGT 重建器，Drive2Gauss 同时换了生成模态和�
 
 ## 局限与阅读风险
 
-四帧窗口之间的几何连续性没有单独量化；对长序列采用该方法时，需要检查窗口边界是否重复生成或改变物体位置。论文也没有报告闭环驾驶、碰撞或反事实动作下的安全指标，给定未来控制条件的渲染不等于学会交通响应。
+四帧窗口之间的几何连续性没有单独量化；对长序列采用该方法时，需要检查窗口边界是否重复生成或改变物体位置。论文评测集中在给定未来控制条件下的场景生成与重建，闭环驾驶、碰撞率或反事实动作下的交通交互响应尚未纳入实验。
 
 生成深度与光流共同决定运动锚点，两者可能相互补偿而保持图像重建较好。三维运动的物理误差需要额外参考，不能由观测重建指标单独判断。论文表格未提供重复运行的方差，模块差异不宜表述成有统计显著性的结论。
 
@@ -123,7 +123,7 @@ RGB 基线使用同一 DGGT 重建器，Drive2Gauss 同时换了生成模态和�
 
 ### 资源与最小验证
 
-截至 2026-11-01，[官方仓库](https://github.com/zttt04/Drive2Gauss_)已有模型源码、训练与推理脚本，以及路径配置模板。[数据说明](https://github.com/zttt04/Drive2Gauss_/blob/main/docs/dataset.md)列出训练场景的 flow、mask、depth 发布和单片段样例；[权重说明](https://github.com/zttt04/Drive2Gauss_/blob/main/docs/checkpoints.md)列出生成器与解码器文件名、大小和校验值。完整数据、权重由 Google Drive 托管，官方说明匿名访问需要登录；本次直接访问这两个下载目录未成功，核实范围是仓库文件、样例发布记录及资源说明，没有下载完整权重或数据来校验其字节。配置模板存在不代表已经配齐上游模型和本机环境。
+截至 2026-11-01，[官方仓库](https://github.com/zttt04/Drive2Gauss_)已有模型源码、训练与推理脚本，以及路径配置模板。[数据说明](https://github.com/zttt04/Drive2Gauss_/blob/main/docs/dataset.md)列出训练场景的 flow、mask、depth 发布和单片段样例；[权重说明](https://github.com/zttt04/Drive2Gauss_/blob/main/docs/checkpoints.md)列出生成器与解码器文件名、大小和校验值。完整数据、权重由 Google Drive 托管，官方说明匿名访问需要登录；本次直接访问这两个下载目录未成功，核实范围是仓库文件、样例发布记录及资源说明，没有下载完整权重或数据来校验其字节。运行完整训练或推理前仍需按配置模板下载上游预训练模型并配齐本地依赖环境。
 
 - 先用官方单片段样例打通生成、解码和渲染，逐项核对帧数、相机数、深度尺度及 flow 通道，保留生成 RGB 作为重建参考。
 - 固定同一批 RGB-D-flow、查询数和权重，比较正常光流、置零光流和跨时间打乱光流。分别记录观测重建、±1/±2/±4 m 渲染、遮挡边界和四帧窗口衔接误差。

@@ -27,8 +27,8 @@ DriveOSS 将道路三维异常检测的问题推进到“找出未知物体后�
 
 | 工作与一手来源 | 任务或机制 | DriveOSS 增加的内容与比较条件 |
 | --- | --- | --- |
-| Nekrasov 等，STU，CVPR 2025；[原文 §3](https://openaccess.thecvf.com/content/CVPR2025/papers/Nekrasov_Spotting_the_Unexpected_STU_A_3D_LiDAR_Dataset_for_Anomaly_CVPR_2025_paper.pdf#page=4) | 真实道路未知障碍；异常序列使用 inlier、outlier、unlabeled 标签，并保留实例身份；原文评价限制在 50 m 内，关注超过五个点的异常实例 | 新数据扩展天气与照明，并在 OOD 场景保留已知类别细分标签，支持联合分割评价。不能把两个数据集的点级 AP 当同一测试集排名 |
-| Li 等，NDP，CVPR 2026；[原文 §3.3–3.5、表 2](https://openaccess.thecvf.com/content/CVPR2026/papers/Li_Neural_Distribution_Prior_for_LiDAR_Out-of-Distribution_Detection_CVPR_2026_paper.pdf#page=4) | 学习 logit 分布先验来重加权异常分数；训练包含 Perlin Raise 合成 OOD 与 void 区域软监督；STU test 的 NDP-EE AP 为 61.31% | 本文没有给出 NDP 的 DriveOSS 实验。加入比较时需要单列合成 OOD 和 void 监督，不能用 STU 的 61.31% 对照这里的 AP 推断退步幅度 |
+| Nekrasov 等，STU，CVPR 2025；[原文 §3](https://openaccess.thecvf.com/content/CVPR2025/papers/Nekrasov_Spotting_the_Unexpected_STU_A_3D_LiDAR_Dataset_for_Anomaly_CVPR_2025_paper.pdf#page=4) | 真实道路未知障碍；异常序列使用 inlier、outlier、unlabeled 标签，并保留实例身份；原文评价限制在 50 m 内，关注超过五个点的异常实例 | 新数据扩展天气与照明，并在 OOD 场景保留已知类别细分标签，支持联合分割评价；两套数据集的点级 AP 对应各自独立评测基准 |
+| Li 等，NDP，CVPR 2026；[原文 §3.3–3.5、表 2](https://openaccess.thecvf.com/content/CVPR2026/papers/Li_Neural_Distribution_Prior_for_LiDAR_Out-of-Distribution_Detection_CVPR_2026_paper.pdf#page=4) | 学习 logit 分布先验来重加权异常分数；训练包含 Perlin Raise 合成 OOD 与 void 区域软监督；STU test 的 NDP-EE AP 为 61.31% | 本文尚未包含 NDP 在 DriveOSS 上的重训对比；由于合成 OOD 与 void 监督设置不同，STU 上的 61.31% 与本基准 AP 需按各自协议解读 |
 | Mosco 等，LIDO，CVPR 2026；[原文 §3–4](https://openaccess.thecvf.com/content/CVPR2026/papers/Mosco_Learning_to_Identify_Out-of-Distribution_Objects_for_3D_LiDAR_Anomaly_Segmentation_CVPR_2026_paper.pdf#page=3) | 语义原型与对比特征分支共同打分；原方法不使用 void 区域学习异常。另提供将 ModelNet 物体插入真实扫描的混合数据集 | DriveOSS 在统一的 ID 数据上重新训练 LIDO，再测试真实多天气障碍；该结果与 LIDO 原论文的混合数据集、STU 结果属于不同协议 |
 
 三篇原文分别提供了真实障碍、带辅助 OOD 监督的方法和 ID 特征建模的参照。DriveOSS 的价值在于补上联合标签与天气条件；目前的低分还不能回答这些方法在统一训练、统一阈值下的相对上限。
@@ -71,13 +71,13 @@ $$
 \mathrm{mOpenIoU}=\frac{1}{19}\sum_{k=1}^{19}\mathrm{openIoU}_k.
 $$
 
-均值只覆盖 **19 个 ID 类**；outlier IoU 单独报告，不能把 mOpen-IoU 叫作含未知类的 20 类平均值。此外，表 5 的 test FPR@95 是在测试分数曲线上寻找 95% OOD 召回点，表 6 则使用固定的验证阈值，两者的工作点不必相同。
+均值只覆盖 **19 个 ID 已知类**，未知类 outlier IoU 单独报告。此外，表 5 的 test FPR@95 是在测试分数曲线上寻找 95% OOD 召回点，表 6 则使用固定的验证阈值，两者的工作点不必相同。
 
 ### 基线训练和融合输入
 
-训练数据并非仅有 2,240 帧 DriveOSS-ID：所有基线还使用 SemanticKITTI 和 Panoptic-CUDAL 的训练划分，统一映射到 19 类。P3Former、LCPS、M4F3D 与 LIDO 分别训练 36、30、30、64 个 epoch，batch size 等设置也不同，因此跨架构结果不属于严格同计算预算比较。[§5.1、附录 D](https://arxiv.org/html/2610.32612v1#A4)
+所有基线除使用 2,240 帧 DriveOSS-ID 外，还联合使用了 SemanticKITTI 和 Panoptic-CUDAL 的训练划分，统一映射到 19 类。P3Former、LCPS、M4F3D 与 LIDO 分别训练 36、30、30、64 个 epoch，batch size 等设置也不同，因此跨架构结果属于各自默认训练预算下的对照。[§5.1、附录 D](https://arxiv.org/html/2610.32612v1#A4)
 
-虽然数据采集使用六相机，本轮 LCPS 与 M4F3D* 融合基线仅输入一张前视图。M4F3D* 保留稀疏点云骨干，在每层解码器的 LiDAR cross-attention 后加入相机 cross-attention，再接 self-attention 与前馈网络。图像由 ResNet-18 提取为 tokens，查询承担跨模态交互，不要求逐点投影。这是一种具体的轻量融合实现，不能代表所有环视或几何对齐融合方法。[附录 C–D](https://arxiv.org/html/2610.32612v1#A3)
+虽然数据采集使用六相机，本轮 LCPS 与 M4F3D* 融合基线仅输入一张前视图。M4F3D* 保留稀疏点云骨干，在每层解码器的 LiDAR cross-attention 后加入相机 cross-attention，再接 self-attention 与前馈网络。图像由 ResNet-18 提取为 tokens，查询承担跨模态交互，不要求逐点投影。这是一种具体的轻量单前视融合基线，环视多相机或显式几何对齐融合的表现仍待后续探索。[附录 C–D](https://arxiv.org/html/2610.32612v1#A3)
 
 ## 关键图与可视化结果
 
@@ -87,7 +87,7 @@ $$
 
 ![原论文图 S4：已知语义的自动预标注与人工修订后的标签对照](../../assets/papers/driveoss-open-set-anomaly-benchmark-figure-s4.png)
 
-图 S4 从左至右是 RGB、自动预标注和最终人工标签，三行依次取自 ID、OOD validation 和 OOD test。可以看到地面边界、植被内部噪点与未知障碍被重新整理。它说明标注流程确实包含人工修订；标注偏差是否完全消除仍需抽样复审，不能仅凭预标注骨干的最终分数较低来判断。[官方图 S4、附录 I](https://arxiv.org/html/2610.32612v1#A9.F4)
+图 S4 从左至右是 RGB、自动预标注和最终人工标签，三行依次取自 ID、OOD validation 和 OOD test。可以看到地面边界、植被内部噪点与未知障碍被重新整理。它说明标注流程确实包含人工修订；标注偏差的残留程度仍需结合公布数据后的抽样复审评估。[官方图 S4、附录 I](https://arxiv.org/html/2610.32612v1#A9.F4)
 
 ## 实验结论与证据
 
@@ -115,7 +115,7 @@ M4F3D* 相比 M4F3D，在 ID validation 的闭集 mIoU 从 34.98% 升到 48.44%�
 
 检查官方仓库固定提交 `3ec53dc85cedfeca021bfb9c4cc4ad6337db2390` 的 [评价脚本](https://github.com/chrisyan/DriveOSS/blob/3ec53dc85cedfeca021bfb9c4cc4ad6337db2390/evaluate_multi_sequence_openset.py) 可见：默认距离为 2.5–50 m；异常指标计算在有效 OOD 点少于 5 时跳过整帧，闭集与开放集混淆矩阵的路径则没有这项整帧过滤。这与 STU 原文描述的异常实例点数限制也不是同一个筛选单位。
 
-这些是当前代码的默认行为，论文没有逐表公开完整运行命令，尚不能确认每张表采用了哪些覆盖参数。复现时应同时保存距离范围、保留帧数和点数。尤其不能把这种按真值异常点数筛选的 AP/FPR，直接解释成完整无异常路段上的长期误报水平。
+这些是当前代码的默认行为，论文没有逐表公开完整运行命令，尚不能确认每张表采用了哪些覆盖参数。复现时应同时保存距离范围、保留帧数和点数；由于该协议排除了有效异常点少于 5 的帧，完整无异常路段上的长期误报率需在不做真值帧过滤的连续序列上另行评估。
 
 ## 应用场景与启发
 
@@ -125,17 +125,17 @@ M4F3D* 相比 M4F3D，在 ID validation 的闭集 mIoU 从 34.98% 升到 48.44%�
 
 ## 局限与阅读风险
 
-数据覆盖五类环境，但传感器配置固定；地理划分能够减少位置记忆，并不等于跨设备或跨城市泛化已经验证。标注还使用基于位置与风险的 outlier 定义，远处固定设施被忽略的规则会改变实际评测总体。
+数据覆盖五类环境，而传感器硬件与安装配置保持固定；地理路线划分虽有助于减少同城位置记忆，跨激光雷达线数或跨城市泛化仍需结合外部数据集检验。标注还使用基于位置与风险的 outlier 定义，远处固定设施被忽略的规则会改变实际评测总体。
 
 公开基线的训练预算不同，没有加入 NDP 等辅助 OOD 训练方法的统一重跑，也未报告多 seed 或序列重采样区间。目前的融合退步只针对给定骨干、单前视输入及训练设置。时序方法、开放集占据以及下游制动效用仍是待验证方向。
 
-数据与权重未发布是当前复跑的直接限制。仓库 README 的手写验证命令还遗漏序列 466，而配套 17 序列脚本与论文附录 D 包含它；复现应逐项核对序列清单，不能直接复制示例命令后把结果视作完整验证集。
+数据与权重未发布是当前复跑的直接限制。仓库 README 的手写验证命令还遗漏序列 466，而配套 17 序列脚本与论文附录 D 包含它；复现时应以配套 17 序列脚本与附录 D 清单为准核对完整验证集。
 
 ## 后续跟进
 
 ### 资源与最小验证
 
-- **代码与配置**：2026-10-28 已查看完整官方仓库树，含 P3Former、LCPS、M4F3D、融合变体、配置和评价脚本；未见 LIDO 的本基准专用子目录。源码存在不等于已验证能够运行。
+- **代码与配置**：2026-10-28 已查看完整官方仓库树，含 P3Former、LCPS、M4F3D、融合变体、配置和评价脚本；未见 LIDO 的本基准专用子目录。实际可运行性需待数据集与预训练权重发布后联调确认。
 - **数据与权重**：[官方 README](https://github.com/chrisyan/DriveOSS#dataset-and-pre-trained-models-download) 明示两者仍待公开；OOD test 标签不公开，README 描述由作者代评、将来提供评价服务。当前无法自行核对完整 test 标签与计分。
 - **最小实验**：资源齐备后，冻结一个 LiDAR 底座，对比原始分数与仅使用过去帧的简单时间聚合；固定训练集和 OOD-val 阈值，分别统计官方过滤协议与完整序列协议下的 AP、固定阈值 FPR、outlier IoU、19 类 mOpen-IoU，以及近距离小物体首次发现延迟。
 - **成功与停止条件**：若完整序列误报降低，同时小障碍召回、首次发现延迟和已知语义损失没有恶化，再检查不同天气。若收益仅出现在按真值筛选的帧中，或以延迟发现为代价，则不继续增加时间平滑复杂度，先分析分数校准与可见点数。

@@ -7,7 +7,7 @@
   "source": "arXiv 预印本 / arXiv:2610.37299v1 / https://arxiv.org/abs/2610.37299v1 / 固定全文：https://arxiv.org/html/2610.37299v1",
   "authors": ["Jiawei Liang", "Tianrui Lou", "Le Yang", "Xianghao Jiao", "Wei Wang", "Xiaochun Cao"],
   "affiliations": ["Sun Yat-sen University"],
-  "comment": "SRP 从冻结驾驶策略的 actor、ego 和 map 表示读取事故前兆，用轻量线性方向与归一化池化生成告警。三种策略的帧级区分指标均提高，但事件召回并非全面占优，固定阈值跨路线后的误报率也会漂移。"
+  "comment": "SRP 从冻结驾驶策略的 actor、ego 和 map 表示读取事故前兆，用轻量线性方向与归一化池化生成告警。三种策略的帧级区分指标均提高，事件级召回则因策略而异，固定阈值跨路线后的误报率也会漂移。"
 }
 ---
 
@@ -40,7 +40,7 @@ $$
 \ell_{t,n}^{s}=\langle w_s,\tilde x_{t,n}^{s}\rangle+b_s.
 $$
 
-$w_s$ 处在对应来源的表示空间，$n$ 遍历当前帧该来源的元素。例如，周车 token 可提示潜在冲突，自车 token 可提示策略正在执行什么，道路 token 提供停止线或车道约束。风险方向由事件监督学习，某来源分数较高只能表示统计关联，不能据此判定它导致事故。
+$w_s$ 处在对应来源的表示空间，$n$ 遍历当前帧该来源的元素。例如，周车 token 可提示潜在冲突，自车 token 可提示策略正在执行什么，道路 token 提供停止线或车道约束。风险方向由事件窗口监督学习，某来源分数较高反映其与近期故障的统计相关性，事故因果归责仍需结合反事实干预分析。
 
 ### 归一化 log-mean-exp 保留突出信号
 
@@ -51,7 +51,7 @@ $$
 g_t=\tau\log\left(\frac{1}{N_t}\sum_s\sum_n e^{\ell_{t,n}^s/\tau}\right),\quad r_t=\sigma(g_t).
 $$
 
-$N_t^s$ 是该来源的元素数，$N_t=\sum_sN_t^s$，温度 $\tau$ 控制读出接近最大值的程度，默认取 1。整组 logit 完全重复时，均值中的归一化会抵消数量变化；增加或删除特定元素仍会改变分数。全局池化按各来源 token 占比混合证据，并非先让三个来源各占三分之一。[§III-C，式 (6)–(8)](https://arxiv.org/html/2610.37299v1#S3.SS3)
+$N_t^s$ 是该来源的元素数，$N_t=\sum_sN_t^s$，温度 $\tau$ 控制读出接近最大值的程度，默认取 1。整组 logit 完全重复时，均值中的归一化会抵消数量变化；增加或删除特定元素仍会改变分数。全局池化按各来源 token 数量占比直接混合证据，区别于三类来源等权平均。[§III-C，式 (6)–(8)](https://arxiv.org/html/2610.37299v1#S3.SS3)
 
 ### 事件窗口监督与部署告警分开
 
@@ -73,7 +73,7 @@ $$
 
 ![原论文图 9：不同读出结构与池化方式的 PR-AUC 和惩罚提前量](../../assets/papers/srp-structured-risk-anticipation-figure-9.png)
 
-每一行连接的是同一设置在两条不同横轴上的数值，左点为 PR-AUC，右点为秒制 pLead；连线长度不代表统一尺度上的增益。左侧比较读出结构，右侧比较 mean、max 和 LME 池化；SRP/LME 对应 0.261 与 0.701 s，mean 对应 0.251 与 0.664 s。该图比较的是 DriveTransformer 上这些具体实现，没有给出所有风险监控器的普遍排序。[原图 9、§IV-E](https://arxiv.org/html/2610.37299v1#S4.SS5)
+每一行连接的是同一设置在两条不同量纲横轴上的数值（左点为无量纲 PR-AUC，右点为秒制 pLead），需分别对照顶部与底部坐标轴读取。左侧比较读出结构，右侧比较 mean、max 和 LME 池化；SRP/LME 对应 0.261 与 0.701 s，mean 对应 0.251 与 0.664 s。该图比较的是 DriveTransformer 上这些具体实现，没有给出所有风险监控器的普遍排序。[原图 9、§IV-E](https://arxiv.org/html/2610.37299v1#S4.SS5)
 
 ## 实验结论与证据
 
@@ -83,7 +83,7 @@ $$
 
 PR-AUC 与 ROC-AUC 衡量逐帧排序，$R_F$ 是正帧召回。$R_E$ 对每条有目标事件的路线只取该标签的首个事件，检查窗口内是否提前告警；pLead 对未告警事件记零，再平均最早告警到事件的时间，所以它同时受覆盖率和提前量影响。
 
-主表标为 **@5%FPR** 的 $R_F$、$R_E$ 与 pLead，阈值是在**被评价的 split 上**按“帧误报率不超过 5% 时最大化帧召回”选择。它用于诊断比较，并非直接套用源验证集保存的部署阈值；后者的跨路线结果另见表 VII。这一区别同样适用于表 VI 的迁移诊断。[§IV-A、IV-F](https://arxiv.org/html/2610.37299v1#S4.SS6)
+主表标为 **@5%FPR** 的 $R_F$、$R_E$ 与 pLead，阈值是在**被评价的 split 上**按“帧误报率不超过 5% 时最大化帧召回”事后选定，用于理想工作点下的诊断对比；直接冻结源验证集阈值的跨路线部署结果则单列在表 VII。这一区分同样适用于表 VI 的迁移诊断。[§IV-A、IV-F](https://arxiv.org/html/2610.37299v1#S4.SS6)
 
 | 表 I，2 s 窗口 | PR-AUC ↑ | ROC-AUC ↑ | 事件召回 $R_E$ ↑ | pLead / s ↑ |
 | --- | ---: | ---: | ---: | ---: |
@@ -98,13 +98,13 @@ SRP 的帧级排序在三个模型上都改善，但 DriveTransformer 和 VAD �
 
 ### 固定阈值跨路线后，误报率并不固定
 
-冻结策略和探针后，作者另测新版 Bench2Drive 的 220 条路线与 CARLA Leaderboard 2.0 的 20 条验证路线。表 VI 重新按每个目标集选择 5%FPR 阈值；表 VII 才保持源验证阈值不变。例如，DriveTransformer 在新版 Bench2Drive 的实际 FPR 为 **6.36%**，事件召回 0.723、pLead 1.157 s；UniAD 在 LB2 的 FPR 为 **5.56%**，事件召回 0.500、pLead 0.728 s。固定参数可迁移，不等于误报预算自动保持。[表 VI–VII](https://arxiv.org/html/2610.37299v1#S4.T7)
+冻结策略和探针后，作者另测新版 Bench2Drive 的 220 条路线与 CARLA Leaderboard 2.0 的 20 条验证路线。表 VI 重新按每个目标集选择 5%FPR 阈值；表 VII 才保持源验证阈值不变。例如，DriveTransformer 在新版 Bench2Drive 的实际 FPR 为 **6.36%**，事件召回 0.723、pLead 1.157 s；UniAD 在 LB2 的 FPR 为 **5.56%**，事件召回 0.500、pLead 0.728 s。探针参数虽可直接跨分布复用，固定阈值下的实际误报率仍会随目标分布漂移。[表 VI–VII](https://arxiv.org/html/2610.37299v1#S4.T7)
 
 ### 来源消融和运行开销
 
-DriveTransformer 重新训练时删除 ego 来源，ROC-AUC 从 0.833 降到 0.784、事件召回从 0.497 降到 0.310；去掉辅助事件监督后，PR-AUC 为 0.224、pLead 为 0.561 s，低于完整模型的 0.261、0.701 s。它们分别支持检查自车表示和额外监督的作用。固定探针在新版路线推理时删除 map，PR-AUC 反而从 0.363 小升到 0.366，同时 ROC-AUC 从 0.807 降到 0.804；各来源并非对每项指标都有稳定正贡献。[表 IV–V](https://arxiv.org/html/2610.37299v1#S4.T4)
+DriveTransformer 重新训练时删除 ego 来源，ROC-AUC 从 0.833 降到 0.784、事件召回从 0.497 降到 0.310；去掉辅助事件监督后，PR-AUC 为 0.224、pLead 为 0.561 s，低于完整模型的 0.261、0.701 s。它们分别支持检查自车表示和额外监督的作用。固定探针在新版路线推理时删除 map，PR-AUC 反而从 0.363 小升到 0.366，同时 ROC-AUC 从 0.807 降到 0.804；不同特征来源在跨分布推理时的贡献方向随指标而异。[表 IV–V](https://arxiv.org/html/2610.37299v1#S4.T4)
 
-表 VIII 的 A100 计时只覆盖归一化、投影、池化和 sigmoid 的通用风险读出。DriveTransformer 为 2.3K 参数、6.47 ms，即原策略运行时间的 2.67%；UniAD 和 VAD 为 0.8K 参数，分别 1.89 ms、3.37 ms。该开销不代表新增安全控制系统的全部成本，更不是碰撞减少百分比。[§IV-G、表 VIII](https://arxiv.org/html/2610.37299v1#S4.SS7)
+表 VIII 的 A100 计时覆盖归一化、投影、池化和 sigmoid 的通用风险读出层。DriveTransformer 为 2.3K 参数、6.47 ms，占原策略运行时间的 2.67%；UniAD 和 VAD 为 0.8K 参数，分别耗时 1.89 ms、3.37 ms。论文仅评测风险告警读出，未包含下游安全控制或碰撞率实验。[§IV-G、表 VIII](https://arxiv.org/html/2610.37299v1#S4.SS7)
 
 ## 应用场景与启发
 
