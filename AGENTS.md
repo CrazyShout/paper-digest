@@ -164,15 +164,15 @@ Do not commit `dist/`; it is an ignored build artifact uploaded by GitHub Action
 - After adding a new remote arXiv figure URL, run `npm run images:measure-remote` and include the measured `config/remote-figure-dimensions.json` update. Failed measurements are reported; never guess dimensions.
 - Prefer existing helper functions in `src/lib/content.js` for content parsing and HTML escaping.
 - New or substantially rewritten paper reports follow `content/templates/paper-report-template.md`: keep the eight level-two headings and use level-three subsections for mechanisms, equations, related-work comparisons, experimental evidence, and a concrete follow-up plan. Verify comparisons against each related work's own primary source; distinguish author claims from report analysis.
-- Read `content/templates/publication-checklist.md` before a new issue. It consolidates the retrieval, writing, independent review, final fingerprint, deployment and notification requirements. Use natural Chinese paragraphs rather than mandatory author-claim/reader-judgment labels; keep consequential limitations next to the results and move repeated verification-process notes to the source record.
+- Read `content/templates/publication-checklist.md` before a new issue. It consolidates the retrieval, writing, independent review, final fingerprint, deployment and notification requirements. Let readers follow the research problem, method, and evidence directly: state what the method does, what the experiments show, and what conditions or uncertainties apply next to the relevant results, while keeping verification-process notes in the source record and avoiding repetitive editor reminders or rigid banned-phrase rules.
 - `markdownToHtml` supports headings (levels 1–3), paragraphs, bullet lists, images, links, bold text, inline code, pipe tables, and `$...$` / `$$...$$` math. Tables need outer pipes and consistent column counts; display-math delimiters may each occupy their own line. KaTeX renders during the build with untrusted commands disabled. Escape literal dollars as `\$`. Raw HTML, fenced code blocks, Obsidian syntax, and arbitrary extensions remain unsupported.
 
 ## Dynamic Literature Review Workflow
 
-For catalog title screening, use `npm run discover:screen -- --input <records.json>
+For catalog title and abstract screening across the 10 default arXiv categories (`cs.RO, cs.CV, cs.AI, cs.LG, cs.MA, cs.CR, cs.SE, eess.IV, eess.SY, eess.SP`), use `npm run discover:screen -- --input <records.json>
 --output <screen.json> --seed <issue-id>` before semantic selection. The input is
-an array (or `{ "records": [...] }`) with canonical IDs, titles and optional
-categories. It unions the broad title screen with current configured keywords,
+an array (or `{ "records": [...] }`) with canonical IDs, titles, optional abstracts/summaries, and optional
+categories. It unions the broad screen with current configured keywords, seed queries, and benchmark anchors (`BENCHMARK_ANCHOR_TERMS`),
 records match reasons, and samples unmatched categories for manual inspection.
 It is a discovery aid, not an acceptance rule or recall estimate. Never rewrite
 historical retrieval snapshots with a newer screening rule.

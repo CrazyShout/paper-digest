@@ -11,7 +11,7 @@ import {
 } from "../scripts/review-workflow.mjs";
 import { reviewSnapshotFingerprint } from "../src/lib/review-fingerprint.js";
 
-const COMMIT = "53562a7c64cc1d55946cba1fb8a8416137143d14";
+const COMMIT = "c485faa59a68e51c6575dea67ca57abc7a6a2b9c";
 const REQUIRED_QUALITY_CHECKS = [
   "query-family-alignment",
   "source-fanout-trace",

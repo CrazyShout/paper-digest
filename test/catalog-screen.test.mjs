@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { BROAD_TITLE_PATTERN, screenCatalogTitles } from "../src/lib/catalog-screen.js";
+import {
+  BENCHMARK_ANCHOR_TERMS,
+  BROAD_TITLE_PATTERN,
+  DEFAULT_ARXIV_CATEGORIES,
+  screenCatalogTitles,
+} from "../src/lib/catalog-screen.js";
 
 test("configured keywords recover the actual AgentNorm title missed by the old broad pattern", async () => {
   const config = JSON.parse(await readFile("config/research-interests.json", "utf8"));
@@ -38,4 +43,35 @@ test("broad recall is preserved; duplicated categories are sampled once and repr
   assert.deepEqual(a.unmatchedSample.map((row) => row.canonicalId), b.unmatchedSample.map((row) => row.canonicalId));
   assert.equal(new Set(a.unmatchedSample.map((row) => row.canonicalId)).size, 4);
   assert.match(a.boundary, /not accepted papers/);
+});
+
+test("abstract and benchmark anchors recover generic-title papers while respecting excludeKeywords", async () => {
+  const config = JSON.parse(await readFile("config/research-interests.json", "utf8"));
+  const rows = [
+    {
+      canonicalId: "arxiv:2611.00001",
+      title: "Fast-Slow Latent Evolution for Continuous Spatial Reasoning",
+      abstract: "We evaluate our occupancy prediction and planner alignment method on nuScenes and NAVSIM closed-loop driving benchmarks.",
+      categories: ["cs.CV", "cs.RO"],
+    },
+    {
+      canonicalId: "arxiv:2611.00002",
+      title: "Contrastive Token Pruning for Vision-Language Pretraining",
+      summary: "A generic multimodal pretraining study with medical segmentation experiments and no driving task.",
+      categories: ["cs.CV"],
+    },
+  ];
+  const result = screenCatalogTitles(rows, config.interests);
+  assert.equal(result.counts.matched, 1);
+  assert.equal(result.counts.abstractRecoveredMatches, 1);
+  assert.equal(result.counts.benchmarkMatches, 1);
+  assert.equal(result.matched[0].canonicalId, "arxiv:2611.00001");
+  assert.equal(result.matched[0].abstractRecovered, true);
+  assert.deepEqual(result.matched[0].benchmarkMatches, ["nuScenes", "NAVSIM"]);
+  assert.equal(DEFAULT_ARXIV_CATEGORIES.length, 10);
+  assert.ok(DEFAULT_ARXIV_CATEGORIES.includes("cs.MA"));
+  assert.ok(DEFAULT_ARXIV_CATEGORIES.includes("cs.CR"));
+  assert.ok(DEFAULT_ARXIV_CATEGORIES.includes("cs.SE"));
+  assert.ok(DEFAULT_ARXIV_CATEGORIES.includes("eess.SP"));
+  assert.ok(BENCHMARK_ANCHOR_TERMS.includes("Bench2Drive"));
 });
