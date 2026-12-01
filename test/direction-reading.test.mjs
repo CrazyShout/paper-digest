@@ -3,20 +3,35 @@ import test from "node:test";
 import { getNotebookData, getNotebookSearchIndex } from "../src/lib/navigation.js";
 import { buildDirectionReading, readerFeedbackUrl, validateDirectionReading } from "../src/lib/direction-reading.js";
 
-test("all directions retain primary and related papers in issue order, including current 2026-11-21 coverage", async () => {
+test("all directions retain primary and related papers in issue order, including current 2026-12-01 coverage", async () => {
   const notebook = await getNotebookData("/paper-digest/");
   assert.equal(notebook.directionReading.length, notebook.tags.length);
   const reconstruction = notebook.directionReading.find((entry) => entry.id === "3d-reconstruction");
+  assert.equal(reconstruction.currentPrimaryCount, 1);
   assert.equal(reconstruction.currentCount, 1);
-  assert.equal(reconstruction.latest.id, "2026-11-21");
-  assert.equal(reconstruction.latest.papers[0].id, "url-sim-regulated-lidar-gaussian-simulation");
+  assert.equal(reconstruction.latest.id, "2026-12-01");
+  assert.equal(reconstruction.latest.papers[0].id, "aether-gaussian-closed-loop-testbed");
+  const security = notebook.directionReading.find((entry) => entry.id === "autonomous-driving-security");
+  assert.equal(security.currentCount, 0);
+  assert.equal(security.latest.id, "2026-11-21");
+  assert.equal(security.latest.papers[0].id, "trpb-transferable-pretend-benign-cooperative-attack");
   const agentic = notebook.directionReading.find((entry) => entry.id === "agentic-driving");
   assert.equal(agentic.currentPrimaryCount, 1);
-  assert.equal(agentic.currentCount, 2);
-  assert.equal(agentic.latest.papers[0].id, "molarx-vlm-domain-shift-repair");
+  assert.equal(agentic.currentCount, 1);
+  assert.equal(agentic.latest.id, "2026-12-01");
+  assert.equal(agentic.latest.papers[0].id, "rose-drive-runtime-orchestration-evolution");
   const testing = notebook.directionReading.find((entry) => entry.id === "autonomous-driving-testing");
-  assert.equal(testing.currentPrimaryCount, 2);
-  assert.equal(testing.currentCount, 10);
+  assert.equal(testing.currentPrimaryCount, 1);
+  assert.equal(testing.currentCount, 7);
+  assert.equal(testing.latest.id, "2026-12-01");
+  const e2e = notebook.directionReading.find((entry) => entry.id === "end-to-end-autonomous-driving");
+  assert.equal(e2e.currentPrimaryCount, 2);
+  assert.equal(e2e.currentCount, 5);
+  assert.equal(e2e.latest.id, "2026-12-01");
+  const worldModels = notebook.directionReading.find((entry) => entry.id === "world-models");
+  assert.equal(worldModels.currentPrimaryCount, 1);
+  assert.equal(worldModels.currentCount, 2);
+  assert.equal(worldModels.latest.id, "2026-12-01");
   for (const direction of notebook.directionReading) {
     assert.ok(direction.issues.every((issue, i) => i === 0 || issue.date <= direction.issues[i - 1].date));
     const ids = direction.issues.flatMap((issue) => issue.papers.map((paper) => paper.id));

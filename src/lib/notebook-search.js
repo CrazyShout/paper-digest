@@ -13,6 +13,17 @@ function fields(record, keys) {
   return keys.map((key) => text(record[key])).filter(Boolean).join(" ");
 }
 
+function markdownText(value) {
+  return String(value || "")
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*$/gm, " ")
+    .replace(/\|/g, " ")
+    .replace(/[*`#]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function record({ content = "", description = "", featured = false, ...rest }) {
   return { ...rest, description, content, featured };
 }
@@ -108,13 +119,13 @@ export function buildNotebookSearchIndex(notebook) {
     ...digests.map((digest, index) => record({
       id: `digest-${digest.id}`, kind: "digest", url: url(`digests/${digest.id}`),
       title: digest.title, description: digest.summary,
-      content: [digest.body, text(digest.keywords), ...digest.papers.map((paper) => paper.title)].join(" "),
+      content: [markdownText(digest.body), text(digest.keywords), ...digest.papers.map((paper) => paper.title)].join(" "),
       breadcrumbs: ["简报归档", digest.displayDate || digest.date], featured: index < 3
     })),
     ...papers.map((paper) => record({
       id: `paper-${paper.id}`, kind: "paper", url: url(`papers/${paper.id}`),
       title: paper.title, description: paper.comment,
-      content: [paper.body, paper.source, ...paper.authors, ...paper.affiliations,
+      content: [markdownText(paper.body), paper.source, ...paper.authors, ...paper.affiliations,
         ...paper.tags.map((id) => tags.find((tag) => tag.id === id)?.label || id)
       ].join(" "),
       breadcrumbs: publicPaperIds.has(paper.id)

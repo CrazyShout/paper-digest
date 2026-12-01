@@ -228,3 +228,13 @@
 | old-school-planners-vs-learned-driving | Old-School Planners Drive (Sometimes) Better Than Learned Ones | 2611.25138 | 2026-11-21 |
 | swift-asynchronous-world-action-driving | SWIFT: Slow World, Instant Freshness, and Timely Action for Asynchronous Autonomous Driving | 2611.23813 | 2026-11-21 |
 | rethink-cf-vlm-counterfactual-shortcut | Teaching VLMs What to Say, Not How to Reason: Rethinking Counterfactual Reasoning in Autonomous Driving | 2611.24376 | 2026-11-21 |
+| cosel-cooperation-as-selection-driving | CoSel: Cooperation as Selection for End-to-End Driving | 2611.30918 | 2026-12-01 |
+| rose-drive-runtime-orchestration-evolution | ROSE-Drive: Runtime Orchestration and System Evolution for Autonomous Driving | 2611.30438 | 2026-12-01 |
+| persistworld-persistent-world-state-4d-occupancy | Write, Evolve, Read: Streaming Cameras into a Persistent World State for 4D Occupancy Forecasting | 2611.30573 | 2026-12-01 |
+| radar-osv-unified-mmwave-occupancy-velocity | RadarOSV: Unified 3D Scene and Motion Perception from mmWave Radars | 2611.30078 | 2026-12-01 |
+| rgdb-srr-lidar-anomaly-detection | Reconstruction-Guided Dual-Branch Learning for LiDAR Anomalous Object Detection | 2611.28545 | 2026-12-01 |
+| geographic-overlap-inflates-e2e-driving | Don't Test Where You Trained: Geographic Overlap Inflates End-to-End Driving Scores | 2611.28177 | 2026-12-01 |
+| commit2drive-language-commitments-vla | Commit2Drive: Perception-Grounded Language Decisions as Commitments for Trajectory Planning in Vision-Language-Action Driving Models | 2611.34614 | 2026-12-01 |
+| driveoddsbench-world-model-calibration | DriveOddsBench: Are Driving Video World Models Aligned with Real-World Odds? | 2611.29275 | 2026-12-01 |
+| aether-gaussian-closed-loop-testbed | AETHER: An Autonomous-driving Evaluation Testbed with High-fidelity Environment Reconstruction | 2611.37062 | 2026-12-01 |
+| argus-raster-self-play-camera-driving | Argus: From Rasterized-Camera Self-Play to Real-Camera Driving | 2611.37876 | 2026-12-01 |
