@@ -238,3 +238,15 @@
 | driveoddsbench-world-model-calibration | DriveOddsBench: Are Driving Video World Models Aligned with Real-World Odds? | 2611.29275 | 2026-12-01 |
 | aether-gaussian-closed-loop-testbed | AETHER: An Autonomous-driving Evaluation Testbed with High-fidelity Environment Reconstruction | 2611.37062 | 2026-12-01 |
 | argus-raster-self-play-camera-driving | Argus: From Rasterized-Camera Self-Play to Real-Camera Driving | 2611.37876 | 2026-12-01 |
+| glancedrive-realtime-driving-vla | Glance to Update, One Pass to Decide: Real-Time Vision-Language-Action Models for Autonomous Driving | 2612.12009 | 2026-12-15 |
+| coarse-to-refine-single-pass-vla | Coarse-to-Refine: Trajectory Self-Refinement in Single Autoregressive Pass for Driving VLA | 2612.04922 | 2026-12-15 |
+| gwmdrivevla-driving-vla-benchmark | GWMDriveVLA: A Comprehensive Benchmark for Driving Vision-Language-Action Models | 2611.40897 | 2026-12-15 |
+| drivesurgeon-weight-space-policy-repair | DriveSurgeon: LLM Agents Repair Autonomous Driving Policies by Weight Space Editing | 2612.16385 | 2026-12-15 |
+| plan-conditioned-agent-responses | What Does My Plan Change? Learning Plan-Conditioned Agent Responses from Matched Interventions | 2612.05887 | 2026-12-15 |
+| stealthdrift-physical-mislocation-attack | StealthDrift: Stealthy Physical Mislocation Attack against Vision-based Autonomous Driving Systems | 2612.00358 | 2026-12-15 |
+| boxes-or-features-heterogeneous-collab | Boxes or Features? Heterogeneous Collaborative Perception with a Partner That Trains Only on Its Own Data | 2612.01965 | 2026-12-15 |
+| stride-4d-scene-reconstruction | Towards Self-Supervised, Generalizable and Decomposable 4D Driving Scene Reconstruction | 2612.02742 | 2026-12-15 |
+| streamocc-4dgs-occupancy-forecasting | StreamOcc: 4D Gaussian Splatting for Stream Occupancy Forecasting | 2612.05243 | 2026-12-15 |
+| radgb-joint-radar-rgb-generation | RadGB: Joint Radar-RGB Driving Video Generation, Rain or Shine | 2612.05501 | 2026-12-15 |
+| occams-radar-relaxed-spectral-point-clouds | Occam's Radar: Relaxed Spectral Point Clouds for Unified Radar Perception | 2612.03962 | 2026-12-15 |
+| lexus-lidar-outlier-exposure | LExUS: LiDAR Outlier Exposure for 3D Unknown Segmentation in Autonomous Driving | 2612.07716 | 2026-12-15 |
