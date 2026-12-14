@@ -1,5 +1,6 @@
 import { HOME_DESCRIPTION } from "./reading-ui.js";
 import { projectReviewCitations } from "./review-citations.js";
+import { normalizeSearchText } from "./search.js";
 import { surveyReadingSearchText } from "./survey-reading.js";
 
 function text(value) {
@@ -13,19 +14,35 @@ function fields(record, keys) {
   return keys.map((key) => text(record[key])).filter(Boolean).join(" ");
 }
 
+function dedupeSearchTokens(value) {
+  const seen = new Set();
+  const tokens = [];
+  for (const token of String(value || "").split(/\s+/)) {
+    if (!token) continue;
+    const key = normalizeSearchText(token);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    tokens.push(token);
+  }
+  return tokens.join(" ");
+}
+
 function markdownText(value) {
   return String(value || "")
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\$\$?/g, " ")
+    .replace(/\\(?:mathrm|mathbf|mathcal|operatorname|mathtt|mathsf|textit|textbf|text)\{([^{}]*)\}/g, "$1")
+    .replace(/\{([^{}]*)\}/g, "$1")
+    .replace(/\\[a-zA-Z]+/g, " ")
     .replace(/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*$/gm, " ")
-    .replace(/\|/g, " ")
-    .replace(/[*`#]+/g, " ")
+    .replace(/[|*`#{}^~]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function record({ content = "", description = "", featured = false, ...rest }) {
-  return { ...rest, description, content, featured };
+  return { ...rest, description, content: dedupeSearchTokens(content), featured };
 }
 
 // Index reading content once. Provenance ledgers, fingerprints and repeated
@@ -80,7 +97,7 @@ export function buildNotebookSearchIndex(notebook) {
       content: [
         text(direction.researchQuestions), text(direction.takeaways),
         surveyReadingSearchText(direction.surveyReading),
-        ...direction.sections.map((section) => [section.title, section.thesis, projectReviewCitations(section.body, direction.references, { links: false })].join(" ")),
+        ...direction.sections.map((section) => [section.title, section.thesis, markdownText(projectReviewCitations(section.body, direction.references, { links: false }))].join(" ")),
         ...direction.references.map((reference) => fields(reference, [
           "title", "authors", "venue", "year", "supports", "limitation"
         ]))
