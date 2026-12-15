@@ -5,6 +5,7 @@ import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { getDigests, getPapers, getInterestConfig } from "../src/lib/content.js";
 import { digestPaperGroups } from "../src/lib/digest-reading.js";
+import { reviewCenterFingerprint } from "../src/lib/review-fingerprint.js";
 import { buildHtmlBody, buildTextBody } from "./email-publish.mjs";
 
 export const NOTIFICATION_ENVIRONMENT = "paper-digest-email";
@@ -71,11 +72,24 @@ export function notificationDirectionLabels(tags, interests) {
 }
 
 export function publicSnapshot(snapshot) {
-  const { id, fingerprint, sources, labels, updatedAt, version, directions } = snapshot;
+  const { id, fingerprint, markerFingerprint, sources, labels, updatedAt, version, directions } = snapshot;
   if (id === "review-center") {
-    return { id, fingerprint, updatedAt, version, directions };
+    return { id, fingerprint, markerFingerprint, updatedAt, version, directions };
   }
   return { id, fingerprint, sources, labels };
+}
+
+export function buildReviewCenterSnapshot(center) {
+  const markerFingerprint = reviewCenterFingerprint(center);
+  const fingerprint = sha256(JSON.stringify(center));
+  return {
+    id: "review-center",
+    updatedAt: center.updatedAt,
+    version: center.version,
+    directions: Array.isArray(center?.directions) ? center.directions.length : 0,
+    markerFingerprint,
+    fingerprint
+  };
 }
 
 export function reviewNotificationDecision(snapshot, records) {

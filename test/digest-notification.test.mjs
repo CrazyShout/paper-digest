@@ -6,9 +6,11 @@ import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { isRetryableSmtpError, withSmtpRetry } from "../scripts/email-publish.mjs";
+import { getReviewCenter } from "../src/lib/content.js";
+import { reviewCenterFingerprint } from "../src/lib/review-fingerprint.js";
 import {
   REVIEW_NOTIFICATION_ENVIRONMENT, REVIEW_NOTIFICATION_TASK,
-  assertDeploymentRun, createLedger, decryptReceipt, deliveryOutcome, digestSnapshots,
+  assertDeploymentRun, buildReviewCenterSnapshot, createLedger, decryptReceipt, deliveryOutcome, digestSnapshots,
   encryptReceipt, executeNotification, gitBlobSha256, notificationDecision, notificationDirectionLabels, publicSnapshot, receiptKey, reviewNotificationDecision, sha256, verifyLiveArtifact
 } from "../scripts/digest-notification.mjs";
 
@@ -240,13 +242,11 @@ test("online gate verifies original synthesis figures linked from review pages",
 });
 
 test("review-center notifications deduplicate by fingerprint, block on unresolved attempts, and seal receipts in paper-digest-review", async () => {
-  const reviewSnap = {
-    id: "review-center",
-    updatedAt: "2026-12-15",
-    version: 4,
-    directions: 10,
-    fingerprint: sha256("review-center-v4")
-  };
+  const realCenter = await getReviewCenter();
+  const reviewSnap = buildReviewCenterSnapshot(realCenter);
+  assert.match(reviewSnap.fingerprint, /^[0-9a-f]{64}$/);
+  assert.equal(reviewSnap.markerFingerprint, reviewCenterFingerprint(realCenter));
+  assert.equal(reviewSnap.fingerprint.slice(0, 20), reviewSnap.markerFingerprint);
   const nextSnap = { ...reviewSnap, fingerprint: sha256("review-center-v5") };
   const reviewAttempt = (id = 10, fp = reviewSnap.fingerprint) => ({
     id,

@@ -11,10 +11,9 @@ import {
   verifyPublishedReviewCenter, withSmtpRetry
 } from "./email-publish.mjs";
 import { getReviewCenter } from "../src/lib/content.js";
-import { reviewCenterFingerprint } from "../src/lib/review-fingerprint.js";
 import {
   REVIEW_NOTIFICATION_ENVIRONMENT, REVIEW_NOTIFICATION_TASK,
-  assertDeploymentRun, createLedger, decryptReceipt, digestMessage, digestSnapshots, gitBlobSha256,
+  assertDeploymentRun, buildReviewCenterSnapshot, createLedger, decryptReceipt, digestMessage, digestSnapshots, gitBlobSha256,
   executeNotification, githubApi, listNotificationRecords, notificationDecision,
   publicSnapshot, receiptKey, reviewNotificationDecision, sha256, verifyLiveArtifact
 } from "./digest-notification.mjs";
@@ -182,13 +181,7 @@ async function run() {
     const center = await getReviewCenter();
     assertReviewCenterReady(center);
     await verifyPublishedReviewCenter(center, SITE);
-    const reviewSnapshot = {
-      id: "review-center",
-      updatedAt: center.updatedAt,
-      version: center.version,
-      directions: center.directions.length,
-      fingerprint: reviewCenterFingerprint(center)
-    };
+    const reviewSnapshot = buildReviewCenterSnapshot(center);
     const reviewRecords = await listNotificationRecords(api, {
       environment: REVIEW_NOTIFICATION_ENVIRONMENT,
       task: REVIEW_NOTIFICATION_TASK
