@@ -28,7 +28,12 @@ import {
   unusedAuditedSourceFamilies
 } from "../src/lib/review-audit.js";
 import { reviewSnapshotFingerprint } from "../src/lib/review-fingerprint.js";
-import { reviewStructureErrors, reviewFigureDimensionErrors } from "../src/lib/review-structure.js";
+import {
+  reviewStructureErrors,
+  reviewFigureDimensionErrors,
+  reviewPngFigureDimensionErrors
+} from "../src/lib/review-structure.js";
+import { learningGuideErrors } from "../src/lib/review-learning-guide.js";
 import { reviewCitedReferenceIds } from "../src/lib/review-citations.js";
 import { surveyReadingErrors } from "../src/lib/survey-reading.js";
 import { validateDirectionReading } from "../src/lib/direction-reading.js";
@@ -2467,8 +2472,19 @@ function validateReviewCenter(
 
     const sections = Array.isArray(review.sections) ? review.sections : [];
     for (const error of reviewStructureErrors(review, REVIEW_HISTORICAL_ANCHORS[review.id] || [])) addError(`${label} ${error}`);
+    const canonicalLocalPaperIds = new Set(
+      [...paperById.values()].filter((paper) => !paper.revisionOf).map((paper) => paper.id)
+    );
+    for (const error of learningGuideErrors(review.learningGuide, {
+      referenceIds: new Set(referenceById.keys()),
+      localPaperIds: canonicalLocalPaperIds
+    })) {
+      addError(`${label} ${error}`);
+    }
     for (const figure of review.figures || []) {
-      if (!/^\.\.\/\.\.\/assets\/reviews\/[a-z0-9-]+\.svg$/.test(figure.url || "")) {
+      const isSvgFigure = /^\.\.\/\.\.\/assets\/reviews\/[a-z0-9-]+\.svg$/.test(figure.url || "");
+      const isPngFigure = /^\.\.\/\.\.\/assets\/papers\/[a-z0-9-]+\.png$/.test(figure.url || "");
+      if (!isSvgFigure && !isPngFigure) {
         addError(`${label} has unsupported review figure URL`);
         continue;
       }
@@ -2476,11 +2492,27 @@ function validateReviewCenter(
       if (!existsSync(file)) { addError(`${label} missing review figure: ${figure.url}`); continue; }
       const bytes = readFileSync(file);
       if (createHash("sha256").update(bytes).digest("hex") !== figure.sha256) addError(`${label} review figure changed after binding: ${figure.url}`);
-      const svg = bytes.toString("utf8");
-      for (const error of reviewFigureDimensionErrors(svg, figure)) addError(`${label} ${figure.url}: ${error}`);
+      if (isSvgFigure) {
+        const svg = bytes.toString("utf8");
+        for (const error of reviewFigureDimensionErrors(svg, figure)) addError(`${label} ${figure.url}: ${error}`);
+      } else {
+        for (const error of reviewPngFigureDimensionErrors(bytes, figure)) addError(`${label} ${figure.url}: ${error}`);
+      }
       if (!sections.some(section => section.body?.includes(`](${figure.url})`))) addError(`${label} review figure is not used in the article`);
-      if (!Array.isArray(figure.sourceReferenceIds) || !figure.sourceReferenceIds.length
-        || figure.sourceReferenceIds.some(id => !referenceById.has(id))) addError(`${label} review figure needs valid source references`);
+      const hasValidRefs = Array.isArray(figure.sourceReferenceIds)
+        && figure.sourceReferenceIds.length > 0
+        && figure.sourceReferenceIds.every((id) => referenceById.has(id));
+      const hasValidLocalSource = typeof figure.sourceLocalPaperId === "string"
+        && canonicalLocalPaperIds.has(figure.sourceLocalPaperId);
+      if (figure.sourceReferenceIds !== undefined && !hasValidRefs) {
+        addError(`${label} review figure has invalid sourceReferenceIds: ${figure.url}`);
+      }
+      if (figure.sourceLocalPaperId !== undefined && !hasValidLocalSource) {
+        addError(`${label} review figure has invalid sourceLocalPaperId: ${figure.url}`);
+      }
+      if (!hasValidRefs && !hasValidLocalSource) {
+        addError(`${label} review figure needs valid source references`);
+      }
     }
     const declaredFigures = new Set((review.figures || []).map(figure => figure.url));
     for (const section of sections) for (const match of String(section.body || "").matchAll(/!\[[^\]]*\]\(([^\s)]+)\)/g)) {

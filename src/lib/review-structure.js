@@ -70,3 +70,22 @@ export function reviewFigureDimensionErrors(svg, figure) {
     || Math.abs(box[2] / box[3] - figure.width / figure.height) > 0.000001) errors.push("viewBox aspect ratio does not match dimensions");
   return errors;
 }
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+export function reviewPngFigureDimensionErrors(bytes, figure) {
+  const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes || []);
+  if (buf.length < 24 || !buf.subarray(0, 8).equals(PNG_SIGNATURE) || buf.toString("ascii", 12, 16) !== "IHDR") {
+    return ["invalid PNG header"];
+  }
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  const errors = [];
+  if (!Number.isInteger(figure.width) || figure.width <= 0 || figure.width !== width) {
+    errors.push(`width does not match PNG (${figure.width} vs ${width})`);
+  }
+  if (!Number.isInteger(figure.height) || figure.height <= 0 || figure.height !== height) {
+    errors.push(`height does not match PNG (${figure.height} vs ${height})`);
+  }
+  return errors;
+}

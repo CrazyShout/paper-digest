@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { reviewStructureErrors, reviewSectionAliases, reviewFigureDimensionErrors } from "../src/lib/review-structure.js";
+import {
+  reviewStructureErrors,
+  reviewSectionAliases,
+  reviewFigureDimensionErrors,
+  reviewPngFigureDimensionErrors
+} from "../src/lib/review-structure.js";
+import { learningGuideErrors } from "../src/lib/review-learning-guide.js";
 import { reviewCitedReferenceIds } from "../src/lib/review-citations.js";
 import { revealReadingFragment } from "../src/lib/reading-disclosures.js";
 import { getReviewCenter } from "../src/lib/content.js";
@@ -68,4 +74,61 @@ test("every retained reference has a reading destination and historical anchors 
     assert.deepEqual(new Set([...cited, ...(review.additionalReferenceIds || [])]), new Set(review.references.map(reference => reference.id)));
     for (const figure of review.figures || []) assert.ok(review.sections.some(section => section.bodyHtml.includes(`width="${figure.width}" height="${figure.height}"`)));
   }
+});
+
+test("PNG figure dimensions are verified directly from the PNG IHDR header", () => {
+  const header = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(header, 0);
+  header.writeUInt32BE(13, 8);
+  header.write("IHDR", 12, "ascii");
+  header.writeUInt32BE(1280, 16);
+  header.writeUInt32BE(640, 20);
+  assert.deepEqual(reviewPngFigureDimensionErrors(header, { width: 1280, height: 640 }), []);
+  assert.ok(reviewPngFigureDimensionErrors(header, { width: 800, height: 640 }).some((e) => e.startsWith("width")));
+  assert.ok(reviewPngFigureDimensionErrors(Buffer.from("not-png"), { width: 100, height: 100 }).includes("invalid PNG header"));
+});
+
+test("learningGuide validates five-tier compute rubric and reference/localPaper targets", () => {
+  const validGuide = {
+    badge: "零基础导学",
+    originSummary: "从 EWA Splatting 与 NeRF 演进而来。",
+    compositionNote: "40% 通用基础 + 60% 自动驾驶全栈",
+    interactiveLab: "gaussian-splatting",
+    computeRubric: [
+      { tier: "低", benchmark: "单卡数小时内", examples: "单场景静态 3DGS" },
+      { tier: "较低", benchmark: "单卡 1 天内训练完跑完一次实验", examples: "街景 4DGS 逐片段实验" },
+      { tier: "中等", benchmark: "4–8 卡 1–2 天", examples: "nuScenes 高斯占据" },
+      { tier: "较高", benchmark: "8×A100 2–5 天", examples: "前馈 4DGS 全量训练" },
+      { tier: "极高", benchmark: "16+×A100 数周", examples: "视频世界模型联合预训练" }
+    ],
+    trackGroups: [
+      { id: "foundation", label: "通用 3D/4D 基础", share: "40%", summary: "底层表示与优化" }
+    ],
+    tracks: [
+      {
+        id: "core-surface",
+        group: "foundation",
+        title: "表面几何与压缩",
+        computeTier: "低",
+        computeDetail: "1×24GB · 20 分钟/场景",
+        input: "多视角 RGB + COLMAP 位姿",
+        backbone: "CUDA 光栅器 gsplat",
+        output: "精确三角网格或压缩高斯",
+        coreMechanism: "降维圆盘或锚点解码",
+        utility: "导出网格与轻量部署",
+        openProblem: "镜面与透明材质法线退化",
+        representativeWorks: [
+          { name: "2DGS", venue: "SIGGRAPH 2024", mechanism: "二维椭圆圆盘射线求交", referenceId: "2dgs-2024" }
+        ]
+      }
+    ]
+  };
+  assert.deepEqual(
+    learningGuideErrors(validGuide, { referenceIds: new Set(["2dgs-2024"]), localPaperIds: new Set() }),
+    []
+  );
+  assert.ok(
+    learningGuideErrors(validGuide, { referenceIds: new Set(), localPaperIds: new Set() })
+      .some((error) => error.includes("2dgs-2024"))
+  );
 });

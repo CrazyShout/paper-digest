@@ -1,10 +1,13 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import NotebookDocs from "../../../components/NotebookDocs.jsx";
+import ReviewLearningGuide from "../../../components/ReviewLearningGuide.jsx";
 import ReviewReference from "../../../components/ReviewReference.astro";
 import ReviewSurveyReading from "../../../components/ReviewSurveyReading.astro";
-import { getReviewCenter } from "../../../lib/content.js";
+import { getReviewCenter, markdownToHtml } from "../../../lib/content.js";
 import { getNotebookData, routeUrl } from "../../../lib/navigation.js";
+import { getPaperImages } from "../../../lib/paper-images.js";
+import { projectReviewCitations } from "../../../lib/review-citations.js";
 import { reviewSectionAliases } from "../../../lib/review-structure.js";
 
 export async function getStaticPaths() {
@@ -16,11 +19,32 @@ export async function getStaticPaths() {
 
 const notebook = await getNotebookData(import.meta.env.BASE_URL);
 const center = notebook.reviewCenter;
-const direction = center.directions.find((item) => item.id === Astro.params.id);
+const rawDirection = center.directions.find((item) => item.id === Astro.params.id);
 
-if (!direction) {
+if (!rawDirection) {
   return Astro.redirect(routeUrl(notebook.base, "reviews"));
 }
+
+const responsivePaperImages = await getPaperImages(
+  rawDirection.sections.map((section) => section.body).join("\n"),
+  notebook.base
+);
+const reviewImageMap = new Map([
+  ...(rawDirection.figures || []).map((figure) => [figure.url, figure]),
+  ...[...responsivePaperImages.entries()].map(([url, meta]) => {
+    const declared = (rawDirection.figures || []).find((figure) => figure.url === url);
+    return [url, declared ? { ...meta, width: declared.width, height: declared.height } : meta];
+  })
+]);
+const direction = {
+  ...rawDirection,
+  sections: rawDirection.sections.map((section) => ({
+    ...section,
+    bodyHtml: markdownToHtml(projectReviewCitations(section.body, rawDirection.references), {
+      images: reviewImageMap
+    })
+  }))
+};
 
 const directionIndex = center.directions.findIndex((item) => item.id === direction.id);
 const previousDirection = center.directions[directionIndex - 1];
@@ -35,8 +59,10 @@ const localReferenceCount = direction.references
   .filter((reference) => reference.origin === "local").length;
 const externalReferenceCount = direction.references.length - localReferenceCount;
 const referenceNumbers = new Map(direction.references.map((reference, index) => [reference.id, index + 1]));
+const referenceNumbersObj = Object.fromEntries(referenceNumbers);
 const articleStructure = direction.structureVersion === 2;
 const toc = [
+  ...(direction.learningGuide ? [{ depth: 2, title: "零基础导学与算力选型", url: "#learning-guide" }] : []),
   ...(direction.surveyReading?.entries.length ? [{ depth: 2, title: "推荐综述阅读", url: "#recommended-surveys" }] : []),
   ...(!articleStructure ? [{ depth: 2, title: "主要问题", url: "#research-questions" }] : []),
   ...direction.sections.map((section) => ({
@@ -80,6 +106,14 @@ const toc = [
     </dl>
 
     <article class="review-article">
+      {direction.learningGuide && (
+        <ReviewLearningGuide
+          guide={direction.learningGuide}
+          base={notebook.base}
+          referenceNumbers={referenceNumbersObj}
+          client:load
+        />
+      )}
       <ReviewSurveyReading reading={direction.surveyReading} />
       {!articleStructure && <details class="reading-disclosure review-questions" id="research-questions">
         <summary id="researchQuestionsTitle">本文讨论的问题</summary>

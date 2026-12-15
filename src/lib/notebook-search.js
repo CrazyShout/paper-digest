@@ -1,5 +1,6 @@
 import { HOME_DESCRIPTION } from "./reading-ui.js";
 import { projectReviewCitations } from "./review-citations.js";
+import { learningGuideSearchText } from "./review-learning-guide.js";
 import { normalizeSearchText } from "./search.js";
 import { surveyReadingSearchText } from "./survey-reading.js";
 
@@ -14,8 +15,13 @@ function fields(record, keys) {
   return keys.map((key) => text(record[key])).filter(Boolean).join(" ");
 }
 
-function dedupeSearchTokens(value) {
-  const seen = new Set();
+function dedupeSearchTokens(value, existing = "") {
+  const seen = new Set(
+    String(existing || "")
+      .split(/\s+/)
+      .map((token) => normalizeSearchText(token))
+      .filter(Boolean)
+  );
   const tokens = [];
   for (const token of String(value || "").split(/\s+/)) {
     if (!token) continue;
@@ -27,22 +33,35 @@ function dedupeSearchTokens(value) {
   return tokens.join(" ");
 }
 
-function markdownText(value) {
+function stripPunctuation(value) {
   return String(value || "")
-    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/\$\$?/g, " ")
-    .replace(/\\(?:mathrm|mathbf|mathcal|operatorname|mathtt|mathsf|textit|textbf|text)\{([^{}]*)\}/g, "$1")
-    .replace(/\{([^{}]*)\}/g, "$1")
-    .replace(/\\[a-zA-Z]+/g, " ")
-    .replace(/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*$/gm, " ")
-    .replace(/[|*`#{}^~]+/g, " ")
+    .replace(/[，。；！？、（）()【】\[\]《》「」『』“”‘’"',;!?]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+function markdownText(value) {
+  return stripPunctuation(
+    String(value || "")
+      .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/\$\$?/g, " ")
+      .replace(/\\(?:mathrm|mathbf|mathcal|operatorname|mathtt|mathsf|textit|textbf|text)\{([^{}]*)\}/g, "$1")
+      .replace(/\{([^{}]*)\}/g, "$1")
+      .replace(/\\[a-zA-Z]+/g, " ")
+      .replace(/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*$/gm, " ")
+      .replace(/[|*`#{}^~]+/g, " ")
+  );
+}
+
 function record({ content = "", description = "", featured = false, ...rest }) {
-  return { ...rest, description, content: dedupeSearchTokens(content), featured };
+  const seed = `${rest.title || ""} ${description} ${(rest.breadcrumbs || []).join(" ")}`;
+  return {
+    ...rest,
+    description,
+    content: dedupeSearchTokens(stripPunctuation(content), stripPunctuation(seed)),
+    featured
+  };
 }
 
 // Index reading content once. Provenance ledgers, fingerprints and repeated
@@ -96,6 +115,7 @@ export function buildNotebookSearchIndex(notebook) {
       title: direction.title, description: direction.abstractText,
       content: [
         text(direction.researchQuestions), text(direction.takeaways),
+        learningGuideSearchText(direction.learningGuide),
         surveyReadingSearchText(direction.surveyReading),
         ...direction.sections.map((section) => [section.title, section.thesis, markdownText(projectReviewCitations(section.body, direction.references, { links: false }))].join(" ")),
         ...direction.references.map((reference) => fields(reference, [

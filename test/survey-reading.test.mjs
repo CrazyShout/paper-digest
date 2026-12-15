@@ -73,8 +73,9 @@ test("recommendation or citation changes invalidate the article approval fingerp
 test("all ten reviews have valid recent reading lists and a visible opening section", async () => {
   const center = await getReviewCenter();
   assert.equal(center.directions.length, 10);
+  const today = new Date().toISOString().slice(0, 10);
   for (const direction of center.directions) {
-    assert.deepEqual(surveyReadingErrors(direction.surveyReading, "2026-11-12"), [], direction.id);
+    assert.deepEqual(surveyReadingErrors(direction.surveyReading, today), [], direction.id);
   }
   const page = await readFile("src/pages/reviews/[id]/index.astro", "utf8");
   assert.ok(page.indexOf("<ReviewSurveyReading") < page.indexOf("{direction.sections.map"));
