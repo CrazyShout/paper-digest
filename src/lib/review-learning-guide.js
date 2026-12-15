@@ -21,6 +21,63 @@ export function learningGuideErrors(guide, { referenceIds = new Set(), localPape
     errors.push(`learningGuide.interactiveLab is unsupported: ${guide.interactiveLab}`);
   }
 
+  if (guide.readingPaths !== undefined) {
+    if (!Array.isArray(guide.readingPaths) || !guide.readingPaths.length) {
+      errors.push("learningGuide.readingPaths must be a non-empty array when present");
+    } else {
+      guide.readingPaths.forEach((item, index) => {
+        if (!item || typeof item !== "object") {
+          errors.push(`learningGuide.readingPaths[${index}] must be an object`);
+          return;
+        }
+        for (const field of ["audience", "recommendation", "ctaLabel", "targetAnchor"]) {
+          if (!nonEmptyString(item[field])) {
+            errors.push(`learningGuide.readingPaths[${index}].${field} must be a non-empty string`);
+          }
+        }
+        if (nonEmptyString(item.targetAnchor) && !item.targetAnchor.startsWith("#")) {
+          errors.push(`learningGuide.readingPaths[${index}].targetAnchor must start with "#"`);
+        }
+      });
+    }
+  }
+
+  if (guide.glossary !== undefined) {
+    if (!Array.isArray(guide.glossary) || !guide.glossary.length) {
+      errors.push("learningGuide.glossary must be a non-empty array when present");
+    } else {
+      const glossaryGroupIds = new Set();
+      guide.glossary.forEach((group, gIndex) => {
+        if (!group || typeof group !== "object") {
+          errors.push(`learningGuide.glossary[${gIndex}] must be an object`);
+          return;
+        }
+        if (!slugPattern.test(group.id || "") || glossaryGroupIds.has(group.id)) {
+          errors.push(`learningGuide.glossary[${gIndex}].id must be a unique slug`);
+        }
+        glossaryGroupIds.add(group.id);
+        if (!nonEmptyString(group.label)) {
+          errors.push(`learningGuide.glossary[${gIndex}].label must be a non-empty string`);
+        }
+        const items = Array.isArray(group.items) ? group.items : [];
+        if (!items.length) {
+          errors.push(`learningGuide.glossary[${gIndex}].items must be a non-empty array`);
+        }
+        items.forEach((entry, iIndex) => {
+          if (!entry || typeof entry !== "object") {
+            errors.push(`learningGuide.glossary[${gIndex}].items[${iIndex}] must be an object`);
+            return;
+          }
+          for (const field of ["term", "plainMeaning", "roleInSystem"]) {
+            if (!nonEmptyString(entry[field])) {
+              errors.push(`learningGuide.glossary[${gIndex}].items[${iIndex}].${field} must be a non-empty string`);
+            }
+          }
+        });
+      });
+    }
+  }
+
   const rubric = Array.isArray(guide.computeRubric) ? guide.computeRubric : [];
   if (rubric.length !== COMPUTE_TIERS.length) {
     errors.push(`learningGuide.computeRubric must define all ${COMPUTE_TIERS.length} compute tiers in order`);
@@ -91,6 +148,9 @@ export function learningGuideErrors(guide, { referenceIds = new Set(), localPape
         errors.push(`${label}.${field} must be a non-empty string`);
       }
     }
+    if (track.sectionAnchor !== undefined && (!nonEmptyString(track.sectionAnchor) || !track.sectionAnchor.startsWith("#"))) {
+      errors.push(`${label}.sectionAnchor must be a non-empty anchor starting with "#"`);
+    }
     const works = Array.isArray(track.representativeWorks) ? track.representativeWorks : [];
     if (!works.length) {
       errors.push(`${label}.representativeWorks must be a non-empty array`);
@@ -127,6 +187,11 @@ export function learningGuideSearchText(guide) {
     guide.badge,
     guide.originSummary,
     guide.compositionNote,
+    ...(guide.readingPaths || []).flatMap((item) => [item.audience, item.recommendation]),
+    ...(guide.glossary || []).flatMap((group) => [
+      group.label,
+      ...(group.items || []).flatMap((entry) => [entry.term, entry.plainMeaning, entry.roleInSystem])
+    ]),
     ...(guide.computeRubric || []).flatMap((item) => [item.tier, item.benchmark, item.examples]),
     ...(guide.trackGroups || []).flatMap((group) => [group.label, group.share, group.summary]),
     ...(guide.tracks || []).flatMap((track) => [

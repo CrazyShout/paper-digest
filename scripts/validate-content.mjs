@@ -12,6 +12,7 @@ import {
   formalPrimaryLinkIsCanonical,
   isAffiliationPlaceholder,
   isValidIsoDate,
+  markdownToHtml,
   sourceLinkIdentity,
   sourceLinkLabel,
   sourceLinkLabelMatches
@@ -2536,6 +2537,13 @@ function validateReviewCenter(
       }
       for (const id of reviewCitedReferenceIds(section.body, references)) {
         if (!section.referenceIds.includes(id)) addError(`${sectionLabel} missing inline citation from referenceIds: ${id}`);
+      }
+      const renderedSectionHtml = markdownToHtml(section.body || "");
+      if (/\|\s*:?-{3,}:?\s*\|/.test(renderedSectionHtml)) {
+        addError(`${sectionLabel} contains an unparsed Markdown pipe table separator`);
+      }
+      if (renderedSectionHtml.includes("katex-error")) {
+        addError(`${sectionLabel} contains a KaTeX math rendering error`);
       }
     }
     if (review.structureVersion === 2) {

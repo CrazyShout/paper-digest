@@ -94,6 +94,27 @@ test("learningGuide validates five-tier compute rubric and reference/localPaper 
     originSummary: "从 EWA Splatting 与 NeRF 演进而来。",
     compositionNote: "40% 通用基础 + 60% 自动驾驶全栈",
     interactiveLab: "gaussian-splatting",
+    readingPaths: [
+      {
+        audience: "零基础读者",
+        recommendation: "先读人话词典与第 1–3 章建立直觉。",
+        ctaLabel: "从第 1 章开始 →",
+        targetAnchor: "#origins-and-rasterization"
+      }
+    ],
+    glossary: [
+      {
+        id: "geometry-basics",
+        label: "几何与光栅化基础",
+        items: [
+          {
+            term: "球谐函数 (SH)",
+            plainMeaning: "球面上的视角方向傅里叶基函数。",
+            roleInSystem: "让同一高斯球在不同观察角度呈现不同车漆高光。"
+          }
+        ]
+      }
+    ],
     computeRubric: [
       { tier: "低", benchmark: "单卡数小时内", examples: "单场景静态 3DGS" },
       { tier: "较低", benchmark: "单卡 1 天内训练完跑完一次实验", examples: "街景 4DGS 逐片段实验" },

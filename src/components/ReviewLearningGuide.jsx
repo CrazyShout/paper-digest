@@ -12,6 +12,7 @@ const TIER_CLASS = {
 export default function ReviewLearningGuide({ guide, base = "/", referenceNumbers = {} }) {
   const [selectedGroup, setSelectedGroup] = useState("all");
   const [selectedTier, setSelectedTier] = useState("all");
+  const [selectedGlossaryGroup, setSelectedGlossaryGroup] = useState("all");
 
   const groupMap = useMemo(
     () => new Map((guide?.trackGroups || []).map((g) => [g.id, g])),
@@ -50,6 +51,71 @@ export default function ReviewLearningGuide({ guide, base = "/", referenceNumber
       </header>
 
       {guide.interactiveLab === "gaussian-splatting" && <GaussianSplatLab />}
+
+      {Array.isArray(guide.readingPaths) && guide.readingPaths.length > 0 && (
+        <div className="review-reading-paths" aria-label="推荐阅读路线">
+          {guide.readingPaths.map((pathItem) => (
+            <div key={pathItem.audience} className="review-reading-path-card">
+              <p className="review-reading-path-audience">{pathItem.audience}</p>
+              <p className="review-reading-path-desc">{pathItem.recommendation}</p>
+              <a className="review-reading-path-cta" href={pathItem.targetAnchor}>
+                {pathItem.ctaLabel}
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {Array.isArray(guide.glossary) && guide.glossary.length > 0 && (
+        <details className="reading-disclosure review-glossary" id="term-glossary" open>
+          <summary>高频专有名词“人话”速查词典（读正文前先花 2 分钟扫清术语障碍）</summary>
+          <div className="review-filter-row review-glossary-tabs" role="group" aria-label="按模块筛选术语">
+            <button
+              type="button"
+              className={`review-filter-chip${selectedGlossaryGroup === "all" ? " is-active" : ""}`}
+              onClick={() => setSelectedGlossaryGroup("all")}
+            >
+              全部核心术语（{guide.glossary.reduce((s, g) => s + (g.items?.length || 0), 0)}）
+            </button>
+            {guide.glossary.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className={`review-filter-chip${selectedGlossaryGroup === g.id ? " is-active" : ""}`}
+                onClick={() => setSelectedGlossaryGroup(g.id)}
+              >
+                {g.label}（{g.items?.length || 0}）
+              </button>
+            ))}
+          </div>
+          <div className="review-glossary-groups">
+            {guide.glossary.map((g) => {
+              const showGroup = selectedGlossaryGroup === "all" || selectedGlossaryGroup === g.id;
+              return (
+                <div
+                  key={g.id}
+                  className={`review-glossary-group${showGroup ? "" : " is-filtered-out"}`}
+                >
+                  <h4 className="review-glossary-group-title">{g.label}</h4>
+                  <div className="review-glossary-grid">
+                    {(g.items || []).map((entry) => (
+                      <article key={entry.term} className="review-glossary-card">
+                        <h5>{entry.term}</h5>
+                        <p className="review-glossary-plain">
+                          <strong>人话翻译：</strong>{entry.plainMeaning}
+                        </p>
+                        <p className="review-glossary-role">
+                          <strong>干啥用的：</strong>{entry.roleInSystem}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </details>
+      )}
 
       <details className="reading-disclosure review-compute-rubric" open>
         <summary>五档算力评估标尺（以「单卡 1 天内跑完一次完整实验 = 较低」为锚点）</summary>
@@ -135,6 +201,11 @@ export default function ReviewLearningGuide({ guide, base = "/", referenceNumber
                       算力要求：{track.computeTier}
                     </span>
                     <span className="review-track-compute-detail">{track.computeDetail}</span>
+                    {track.sectionAnchor && (
+                      <a className="review-track-section-link" href={track.sectionAnchor}>
+                        跳转正文详解 →
+                      </a>
+                    )}
                   </div>
                   <h4>{track.title}</h4>
                 </header>

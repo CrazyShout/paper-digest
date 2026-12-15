@@ -224,8 +224,8 @@ export default function GaussianSplatLab() {
         );
 
         setReadout({
-          summary: "无需任何神经网络推理：协方差 Σ=RSSᵀRᵀ 决定三维形状，球谐函数 SH 决定随视角变化的金属车漆高光，雅可比矩阵 J 将其拍扁到屏幕瓦片直接混合。",
-          metric: `s=(${(sx / 28).toFixed(1)}, ${(sy / 28).toFixed(1)}) · rot=${Math.round((angle * 180) / Math.PI)}° · α=${alpha.toFixed(2)}`
+          summary: "大白话直觉：每颗三维高斯球就像一团悬浮在空中的半透明彩色果冻（无任何神经网络层）。尺度 s 与旋转四元数 q 决定果冻有多扁、朝哪歪；球谐函数 SH 负责模拟『换个角度看车漆高光会变色』；雅可比矩阵 J 把这团 3D 果冻快速近似拍扁成屏幕小方格（16×16 瓦片）上的二维椭圆叠色。",
+          metric: `尺度 s=(${(sx / 28).toFixed(1)}, ${(sy / 28).toFixed(1)}) · 旋转=${Math.round((angle * 180) / Math.PI)}° · 不透明度 α=${alpha.toFixed(2)}`
         });
       } else if (modeId === "vsnerf") {
         const midX = w * 0.5;
@@ -320,8 +320,8 @@ export default function GaussianSplatLab() {
         );
 
         setReadout({
-          summary: "NeRF 画 1 个像素要沿射线串行查询上百次神经网络且场景黑盒不可挪动；3DGS 直接把显式椭球拍上屏幕瓦片并行 α-blending，速度提升两个数量级。",
-          metric: `单像素约 ${Math.max(2, Math.round(t * 192))} 次 MLP vs ${visibleCount} 次显式 α 混合`
+          summary: "为什么 3DGS 快几百倍？左图 NeRF 为了画 1 个像素，就算射线穿过空无一物的空气也要串行问上百次神经网络，且几何锁死在黑盒权重里挪不动；右图 3DGS 完全跳过空空气，直接把非空彩球拍到屏幕方格上像叠半透明玻璃纸一样从近到远叠色（α 混色），单卡直飙 100+ FPS（帧/秒）。",
+          metric: `单像素约 ${Math.max(2, Math.round(t * 192))} 次神经网络查询 vs ${visibleCount} 层显式玻璃纸叠色`
         });
       } else if (modeId === "densify") {
         ctx.font = "600 12px system-ui, sans-serif";
@@ -404,21 +404,22 @@ export default function GaussianSplatLab() {
         const iter = Math.round(t * 30000);
         const countK = t < 0.34 ? 22 : t < 0.68 ? 115 : 260;
         setReadout({
-          summary: "COLMAP 初始只有稀疏特征点；训练中每隔 100 步检查视图空间位置梯度，自动在复杂边缘分裂大球、在空白处克隆小球，并定期重置/剪除透明废球。",
-          metric: `Iter ${iter.toLocaleString()} / 30,000 · ~${countK}k 高斯`
+          summary: "球是怎么自己长成一辆车的？开局只有 COLMAP 算出的稀疏种子点；训练中每隔 100 步看谁的位置误差梯度最大——如果是一颗大胖球硬糊在精细车窗边缘（过重建），就一分为二『分裂』变小；如果是球太小没盖满空隙（欠重建），就原地复制一颗『克隆』补位；几乎全透明的漂浮废球则直接『剪枝』删掉。",
+          metric: `训练步 ${iter.toLocaleString()} / 30,000 · 约 ${countK}k 颗高斯球`
         });
       } else {
         // 4-way temporal comparison
         const lanes = [
-          { name: "持久刚体跟踪 (Dynamic 3DGS)", col: blue, note: "固定颜色尺寸，逐帧更新位姿" },
-          { name: "规范场 + HexPlane 形变 (Wu 4D-GS)", col: emerald, note: "查时空平面经 MLP 预测 Δx,Δr,Δs" },
-          { name: "原生 xyz-t 联合切片 (Yang 4DGS)", col: amber, note: "四维协方差按时刻 t 条件切片" },
-          { name: "连续速度流式占据 (StreamOcc)", col: violet, note: "无球谐色，带 (μt,st,vx,vy) 并行查体素" }
+          { name: "持久刚体跟踪 (Dynamic 3DGS)", col: blue, note: "固定颜色尺寸，逐帧更新位姿", shortNote: "锁外观逐帧搬位姿" },
+          { name: "规范场 + HexPlane 形变 (Wu 4D-GS)", col: emerald, note: "查时空平面经 MLP 预测 Δx,Δr,Δs", shortNote: "查六平面预测变形" },
+          { name: "原生 xyz-t 联合切片 (Yang 4DGS)", col: amber, note: "四维协方差按时刻 t 条件切片", shortNote: "四维椭球按 t 切片" },
+          { name: "连续速度流式占据 (StreamOcc)", col: violet, note: "无球谐色，带 (μt,st,vx,vy) 并行查体素", shortNote: "无颜色并行查占据" }
         ];
         const topPad = 14;
         const laneH = (h - topPad - 10) / 4;
         const trackX0 = w < 520 ? 158 : 225;
         const trackW = Math.max(90, w - trackX0 - 22);
+        const labelMaxW = Math.max(96, trackX0 - 16);
 
         lanes.forEach((lane, idx) => {
           const ly = topPad + idx * laneH + laneH * 0.5;
@@ -431,11 +432,13 @@ export default function GaussianSplatLab() {
           }
           ctx.fillStyle = fg;
           ctx.font = "600 12px system-ui, sans-serif";
-          const labelText = w < 520 ? lane.name.split(" (")[0] : lane.name;
-          ctx.fillText(labelText, 12, ly - 3);
+          const labelText = w < 540 ? lane.name.split(" (")[0] : lane.name;
+          ctx.fillText(labelText, 12, ly - 3, labelMaxW);
           ctx.fillStyle = muted;
           ctx.font = "12px system-ui, sans-serif";
-          if (w >= 420) ctx.fillText(lane.note, 12, ly + 13);
+          if (w >= 420) {
+            ctx.fillText(w < 540 ? lane.shortNote : lane.note, 12, ly + 13, labelMaxW);
+          }
 
           // Timeline rail
           ctx.strokeStyle = toRgba(probeCtx, border, 0.85);
@@ -476,8 +479,8 @@ export default function GaussianSplatLab() {
         });
 
         setReadout({
-          summary: "前三条路线服务『动态画面渲染』（刚体追踪、规范形变、四维切片）；第四条路线删掉球谐颜色，直接拿连续 4D 高斯并行采样未来任意时刻的三维语义占据与规划特征。",
-          metric: `查询时刻 t = ${(t * 3).toFixed(2)} s`
+          summary: "车动起来怎么办？前三条路线服务『动态画面渲染』：① 锁死球的颜色大小逐帧搬运位置、② 存一套静止底稿查六张时空方格纸（HexPlane）算每帧变形量、③ 直接捏四维时空超椭球按时刻 t 切出当帧 3D 球；④ 第四条路线直接砍掉颜色，让带速度的 4D 高斯直接回答『未来某秒某位置有没有障碍物』（占据与规划）。",
+          metric: `查询时刻 t = ${(t * 3).toFixed(2)} 秒`
         });
       }
     }
