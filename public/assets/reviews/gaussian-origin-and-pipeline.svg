@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="480" viewBox="0 0 880 480" role="img" aria-labelledby="title desc">
+  <title id="title">3D Gaussian Splatting 的技术起源与四步可微光栅化闭环</title>
+  <desc id="desc">上半部分展示 2001 年 EWA 表面泼溅的雅可比椭圆投影与 2020 年 NeRF 的端到端光度梯度监督汇流为 2023 年 3DGS；下半部分展示 59 维显式椭球参数经瓦片光栅化、光度损失反传与克隆分裂剪枝密度控制的闭环流程。</desc>
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8" fill="none" stroke="#475569" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8" fill="none" stroke="#2563eb" stroke-width="1.6"/>
+    </marker>
+  </defs>
+  <rect width="880" height="480" fill="#f8fafc" rx="8"/>
+  <g font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#0f172a">
+    <text x="28" y="36" font-size="20" font-weight="700">从传统图形学与隐式辐射场到 3DGS：起源与训练—渲染闭环</text>
+    <text x="28" y="58" font-size="13" fill="#475569">核心突破：抛弃逐光线神经网络采样，用显式三维高斯椭球 + 16×16 屏幕瓦片并行 α 混色实现实时可微重建</text>
+
+    <!-- Top Lineage Row -->
+    <rect x="28" y="78" width="248" height="84" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="42" y="102" font-size="14" font-weight="700" fill="#1e40af">1. EWA Surface Splatting (2001)</text>
+    <text x="42" y="123" font-size="12.5" fill="#334155">提出三维椭球经透视雅可比 J 投影为</text>
+    <text x="42" y="142" font-size="12.5" fill="#334155">二维椭圆滤波混色；缺端到端梯度反传</text>
+
+    <rect x="308" y="78" width="248" height="84" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="322" y="102" font-size="14" font-weight="700" fill="#9f1239">2. NeRF 神经辐射场 (2020)</text>
+    <text x="322" y="123" font-size="12.5" fill="#334155">确立多视角照片端到端光度损失反传；</text>
+    <text x="322" y="142" font-size="12.5" fill="#334155">但单光线查上百次 MLP 极慢且不可编辑</text>
+
+    <rect x="596" y="74" width="256" height="92" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text x="610" y="99" font-size="14.5" font-weight="700" fill="#1d4ed8">3D Gaussian Splatting (2023)</text>
+    <text x="610" y="121" font-size="12.5" fill="#1e293b">无神经网络 · 显式椭球直接存储场景</text>
+    <text x="610" y="140" font-size="12.5" fill="#1e293b">CUDA 瓦片排序光栅化 (100+ FPS)</text>
+    <text x="610" y="157" font-size="12" fill="#2563eb">可局部增删平移 · 梯度直达每个基元</text>
+
+    <path d="M276 112H296" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <text x="285" y="126" font-size="16" font-weight="700" fill="#475569">+</text>
+    <path d="M556 120H588" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+    <line x1="28" y1="184" x2="852" y2="184" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="28" y="210" font-size="15" font-weight="700" fill="#0f172a">单次训练迭代与自适应生长四步引擎（输入：多视角标定图像 + COLMAP/LiDAR 初始稀疏点）</text>
+
+    <!-- Bottom 4-Stage Pipeline -->
+    <rect x="28" y="228" width="190" height="156" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="28" y="228" width="190" height="28" rx="6" fill="#e2e8f0"/>
+    <text x="40" y="247" font-size="13" font-weight="700">① 显式基元 (59 个 float)</text>
+    <text x="40" y="273" font-size="12.5" fill="#1e293b">• 中心位置 μ ∈ R³ (3维)</text>
+    <text x="40" y="294" font-size="12.5" fill="#1e293b">• 三轴尺度 s ∈ R³ (3维)</text>
+    <text x="40" y="315" font-size="12.5" fill="#1e293b">• 旋转四元数 q ∈ R⁴ (4维)</text>
+    <text x="40" y="336" font-size="12.5" fill="#1e293b">• 不透明度 α ∈ (0,1) (1维)</text>
+    <text x="40" y="357" font-size="12.5" fill="#1e293b">• 3阶球谐高光 SH (48维)</text>
+    <text x="40" y="376" font-size="11.5" fill="#475569">Σ = R S Sᵀ Rᵀ 保证半正定</text>
+
+    <rect x="242" y="228" width="196" height="156" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="242" y="228" width="196" height="28" rx="6" fill="#dcfce7"/>
+    <text x="254" y="247" font-size="13" font-weight="700" fill="#065f46">② 瓦片投影与前向混色</text>
+    <text x="254" y="274" font-size="12.5" fill="#1e293b">雅可比拍扁二维协方差：</text>
+    <text x="254" y="295" font-size="12.5" font-weight="600" fill="#047857">Σ' = J W Σ Wᵀ Jᵀ</text>
+    <text x="254" y="318" font-size="12.5" fill="#1e293b">屏幕切 16×16 瓦片，64位键</text>
+    <text x="254" y="338" font-size="12.5" fill="#1e293b">基数排序后按深度前向叠色：</text>
+    <text x="254" y="362" font-size="12" font-weight="600" fill="#065f46">C = Σ cᵢ α'ᵢ Π(1 - α'ⱼ)</text>
+    <text x="254" y="378" font-size="11.5" fill="#475569">跳过全部空气区域，零MLP查询</text>
+
+    <rect x="462" y="228" width="174" height="156" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="462" y="228" width="174" height="28" rx="6" fill="#fef3c7"/>
+    <text x="474" y="247" font-size="13" font-weight="700" fill="#92400e">③ 光度监督与反传</text>
+    <text x="474" y="276" font-size="12.5" fill="#1e293b">对比渲染图与真值照片：</text>
+    <text x="474" y="300" font-size="12.5" font-weight="600" fill="#b45309">L = 0.8 L₁ + 0.2 L_DSSIM</text>
+    <text x="474" y="326" font-size="12.5" fill="#1e293b">手写 CUDA 反向核函数</text>
+    <text x="474" y="346" font-size="12.5" fill="#1e293b">将梯度 ∂L/∂μ, ∂L/∂Σ,</text>
+    <text x="474" y="366" font-size="12.5" fill="#1e293b">∂L/∂α, ∂L/∂SH 传回基元</text>
+
+    <rect x="660" y="228" width="192" height="156" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+    <rect x="660" y="228" width="192" height="28" rx="6" fill="#dbeafe"/>
+    <text x="672" y="247" font-size="13" font-weight="700" fill="#1e40af">④ 自适应密度控制</text>
+    <text x="672" y="274" font-size="12.5" fill="#1e293b">每 100 步查位置梯度 ∇μ：</text>
+    <text x="672" y="297" font-size="12.5" fill="#0369a1">• 欠重建(小球)：原地克隆</text>
+    <text x="672" y="319" font-size="12.5" fill="#047857">• 过重建(大球)：分裂 ÷1.6</text>
+    <text x="672" y="341" font-size="12.5" fill="#be123c">• 废球(α &lt; ε 或超大)：剪枝</text>
+    <text x="672" y="365" font-size="11.5" fill="#475569">定期重置 α 抑制近处漂浮伪影</text>
+
+    <!-- Connecting Arrows -->
+    <path d="M218 306H236" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+    <path d="M438 306H456" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+    <path d="M636 306H654" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <!-- Feedback Loop Arrow -->
+    <path d="M756 384V422H123V390" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrBlue)"/>
+    <text x="315" y="415" font-size="12.5" font-weight="600" fill="#1d4ed8">稀疏点云自动加密生长为数十万至数百万精细三维椭球（单卡约 10–35 分钟收敛）</text>
+
+    <text x="28" y="462" font-size="11.5" fill="#64748b">本站依据 Zwicker et al. (SIGGRAPH 2001)、Mildenhall et al. (ECCV 2020) 与 Kerbl et al. (SIGGRAPH 2023) 方法部分综合绘制。</text>
+  </g>
+</svg>
