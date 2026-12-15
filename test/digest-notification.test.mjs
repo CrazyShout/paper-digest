@@ -7,8 +7,9 @@ import { gzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { isRetryableSmtpError, withSmtpRetry } from "../scripts/email-publish.mjs";
 import {
+  REVIEW_NOTIFICATION_ENVIRONMENT, REVIEW_NOTIFICATION_TASK,
   assertDeploymentRun, createLedger, decryptReceipt, deliveryOutcome, digestSnapshots,
-  encryptReceipt, executeNotification, gitBlobSha256, notificationDecision, notificationDirectionLabels, receiptKey, sha256, verifyLiveArtifact
+  encryptReceipt, executeNotification, gitBlobSha256, notificationDecision, notificationDirectionLabels, publicSnapshot, receiptKey, reviewNotificationDecision, sha256, verifyLiveArtifact
 } from "../scripts/digest-notification.mjs";
 
 const version = sha256("version 1");
@@ -236,6 +237,59 @@ test("online gate verifies original synthesis figures linked from review pages",
       fetchImpl: async (url) => url.pathname.endsWith("mechanism.svg") ? new Response("outdated figure") : fetchImpl(url)
     }), /Live verification failed: assets\/reviews\/mechanism\.svg/);
   } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("review-center notifications deduplicate by fingerprint, block on unresolved attempts, and seal receipts in paper-digest-review", async () => {
+  const reviewSnap = {
+    id: "review-center",
+    updatedAt: "2026-12-15",
+    version: 4,
+    directions: 10,
+    fingerprint: sha256("review-center-v4")
+  };
+  const nextSnap = { ...reviewSnap, fingerprint: sha256("review-center-v5") };
+  const reviewAttempt = (id = 10, fp = reviewSnap.fingerprint) => ({
+    id,
+    payload: { schema: 1, kind: "attempt", issueId: "review-center", fingerprint: fp, snapshot: publicSnapshot({ ...reviewSnap, fingerprint: fp }) }
+  });
+  const reviewReceipt = (outcome, id = 11, attemptId = 10, fp = reviewSnap.fingerprint) => ({
+    id,
+    payload: { schema: 1, kind: "receipt", issueId: "review-center", fingerprint: fp, attemptId, outcome }
+  });
+
+  assert.deepEqual(reviewNotificationDecision(reviewSnap, []), { action: "send" });
+  assert.deepEqual(reviewNotificationDecision(reviewSnap, [reviewAttempt(), reviewReceipt("sent")]), { action: "skip", reason: "already-sent" });
+  assert.deepEqual(reviewNotificationDecision(nextSnap, [reviewAttempt(), reviewReceipt("sent")]), { action: "send" });
+  for (const rows of [[reviewAttempt()], [reviewAttempt(), reviewReceipt("partial")], [reviewAttempt(), reviewReceipt("unknown")]]) {
+    assert.equal(reviewNotificationDecision(reviewSnap, rows).action, "blocked");
+    assert.equal(reviewNotificationDecision(nextSnap, rows).action, "blocked");
+  }
+  assert.deepEqual(reviewNotificationDecision(reviewSnap, [reviewAttempt(), reviewReceipt("not-sent")]), { action: "send" });
+
+  const directory = await mkdtemp(path.join(tmpdir(), "review-receipt-"));
+  try {
+    const calls = [];
+    let id = 200;
+    const api = async (route, options) => { calls.push({ route, ...options }); return { id: ++id }; };
+    const key = Buffer.alloc(32, 3).toString("base64");
+    const ledger = createLedger(api, {
+      sha: "b".repeat(40),
+      runUrl: "https://example.test/run/2",
+      key,
+      receiptDirectory: directory,
+      environment: REVIEW_NOTIFICATION_ENVIRONMENT,
+      task: REVIEW_NOTIFICATION_TASK
+    });
+    const claimed = await ledger.claim(reviewSnap);
+    await ledger.persist(claimed, { issueId: "review-center", fingerprint: reviewSnap.fingerprint, outcome: "sent", acceptedCount: 2, rejectedCount: 0, message });
+    assert.equal(calls[0].body.environment, "paper-digest-review");
+    assert.equal(calls[0].body.task, "notify:review");
+    assert.doesNotMatch(JSON.stringify(calls), /one@example|two@example/);
+    const saved = JSON.parse(await readFile(path.join(directory, `${claimed.id}.json`), "utf8"));
+    assert.deepEqual(decryptReceipt(saved, key).message, message);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test("frozen baseline is consistent with the existing published content", async () => {

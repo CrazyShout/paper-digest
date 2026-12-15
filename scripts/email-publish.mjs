@@ -1177,8 +1177,14 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
 
-  if (["review-update-preview", "review-update"].includes(command)) {
-    await publishReviewUpdate({ dryRun: command === "review-update-preview" });
+  if (command === "review-update-preview") {
+    await publishReviewUpdate({ dryRun: true });
+    return;
+  }
+
+  if (command === "review-update") {
+    const { dispatchReviewUpdate } = await import("./digest-notify.mjs");
+    await dispatchReviewUpdate();
     return;
   }
 

@@ -9,6 +9,8 @@ import { buildHtmlBody, buildTextBody } from "./email-publish.mjs";
 
 export const NOTIFICATION_ENVIRONMENT = "paper-digest-email";
 export const NOTIFICATION_TASK = "notify:digest";
+export const REVIEW_NOTIFICATION_ENVIRONMENT = "paper-digest-review";
+export const REVIEW_NOTIFICATION_TASK = "notify:review";
 export const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
 export function gitBlobSha256(commit, file, cwd = process.cwd()) {
@@ -69,8 +71,44 @@ export function notificationDirectionLabels(tags, interests) {
 }
 
 export function publicSnapshot(snapshot) {
-  const { id, fingerprint, sources, labels } = snapshot;
+  const { id, fingerprint, sources, labels, updatedAt, version, directions } = snapshot;
+  if (id === "review-center") {
+    return { id, fingerprint, updatedAt, version, directions };
+  }
   return { id, fingerprint, sources, labels };
+}
+
+export function reviewNotificationDecision(snapshot, records) {
+  if (snapshot?.id !== "review-center" || !/^[0-9a-f]{64}$/.test(snapshot?.fingerprint || "")) {
+    throw new Error("Invalid review-center notification snapshot");
+  }
+  const parsed = records.map((record) => ({ ...record, data: payload(record) }));
+  for (const { data } of parsed) {
+    if (data?.schema !== 1 || !["attempt", "receipt"].includes(data.kind)
+      || data.issueId !== "review-center"
+      || !/^[0-9a-f]{64}$/.test(data.fingerprint || "")) {
+      throw new Error("Malformed review notification ledger; no mail sent");
+    }
+  }
+  const attempts = parsed.filter((record) => record.data.kind === "attempt");
+  const receipts = parsed.filter((record) => record.data.kind === "receipt");
+  for (const record of receipts) {
+    if (!attempts.some((attempt) => attempt.id === record.data.attemptId && attempt.data.fingerprint === record.data.fingerprint)) {
+      throw new Error("Review receipt does not match a durable attempt; no mail sent");
+    }
+  }
+  for (const attempt of attempts) {
+    const matching = receipts.filter((record) => record.data.attemptId === attempt.id);
+    if (!matching.length) return { action: "blocked", reason: "A review notification attempt has no final receipt", attemptId: attempt.id };
+    const receipt = matching.sort((a, b) => b.id - a.id)[0].data;
+    if (!["sent", "not-sent"].includes(receipt.outcome)) {
+      return { action: "blocked", reason: `Previous review send is ${receipt.outcome}`, attemptId: attempt.id };
+    }
+  }
+  if (receipts.some((record) => record.data.outcome === "sent" && record.data.fingerprint === snapshot.fingerprint)) {
+    return { action: "skip", reason: "already-sent" };
+  }
+  return { action: "send" };
 }
 
 function payload(record) {
@@ -199,10 +237,10 @@ export async function githubApi(repository, token, pathname, options = {}) {
   return response.status === 204 ? null : response.json();
 }
 
-export async function listNotificationRecords(api) {
+export async function listNotificationRecords(api, { environment = NOTIFICATION_ENVIRONMENT, task = NOTIFICATION_TASK } = {}) {
   const records = [];
   for (let page = 1; page <= 1000; page += 1) {
-    const batch = await api(`/deployments?environment=${NOTIFICATION_ENVIRONMENT}&task=${NOTIFICATION_TASK}&per_page=100&page=${page}`);
+    const batch = await api(`/deployments?environment=${encodeURIComponent(environment)}&task=${encodeURIComponent(task)}&per_page=100&page=${page}`);
     if (!Array.isArray(batch)) throw new Error("Invalid notification ledger response");
     records.push(...batch);
     if (batch.length < 100) return records;
@@ -210,10 +248,10 @@ export async function listNotificationRecords(api) {
   throw new Error("Notification ledger pagination limit reached; no mail sent");
 }
 
-export function createLedger(api, { sha, runUrl, key, receiptDirectory }) {
+export function createLedger(api, { sha, runUrl, key, receiptDirectory, environment = NOTIFICATION_ENVIRONMENT, task = NOTIFICATION_TASK }) {
   const create = async (data) => {
     const result = await api("/deployments", { method: "POST", body: {
-      ref: sha, task: NOTIFICATION_TASK, environment: NOTIFICATION_ENVIRONMENT,
+      ref: sha, task, environment,
       auto_merge: false, required_contexts: [], production_environment: false,
       description: `${data.issueId} ${data.kind} ${data.fingerprint.slice(0, 12)}`, payload: data
     } });

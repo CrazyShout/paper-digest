@@ -448,14 +448,14 @@ npm run email:welcome
 
 回执密钥同时用于生成不公开邮箱的去重标识；密钥不一致时流程会停止，不能通过更换密钥重置已发送状态。本地名单写入使用互斥锁；若进程中断，先检查锁内 PID 已退出，再清理 `config/.env.subscriber-lock`。
 
-综述中心完成新一轮复核并部署后，可预览并向全部订阅者发送更新通知：
+综述中心完成新一轮复核并部署后，可预览并请求受保护的 Actions 通知流程向全部订阅者发送更新通知：
 
 ```bash
 npm run email:review-update:preview
 npm run email:review-update
 ```
 
-正式发送前，脚本会要求所有方向通过独立复核，并核对线上综述中心的内容指纹；日期或方向数量相同但正文仍是旧版本时也会拒绝发信。批量收件人仅放在 BCC 中，错误日志不会回显服务器返回的收件人地址。
+`email:review-update` 核对当前提交对应的成功 Pages 部署后触发 `Notify digest subscribers`（`review_update_only=true`），不广播普通简报或欢迎邮件。正式发送前，工作流校验全部方向的独立复核状态、实际构建产物及线上综述中心内容指纹；去重与加密回执保存在独立的 `paper-digest-review` Deployment 记录中，批量收件人仅放在 BCC 中，公开日志不回显收件人地址。
 
 Idea 中心完成全方向检索、候选盲评和全局终审并部署后，可发送本轮审计与界面更新通知：
 

@@ -5,11 +5,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import nodemailer from "nodemailer";
 import { runWelcomes, verifyWelcomeManifest, welcomeRecipientState, welcomeVerificationInput } from "./welcome-notification.mjs";
-import { buildTransportOptions, isRetryableSmtpError, parseRecipientsConfig, withSmtpRetry } from "./email-publish.mjs";
 import {
+  assertReviewCenterReady, buildBulkMailOptions, buildReviewUpdateHtmlBody, buildReviewUpdateSubject,
+  buildReviewUpdateTextBody, buildTransportOptions, isRetryableSmtpError, parseRecipientsConfig,
+  verifyPublishedReviewCenter, withSmtpRetry
+} from "./email-publish.mjs";
+import { getReviewCenter } from "../src/lib/content.js";
+import { reviewCenterFingerprint } from "../src/lib/review-fingerprint.js";
+import {
+  REVIEW_NOTIFICATION_ENVIRONMENT, REVIEW_NOTIFICATION_TASK,
   assertDeploymentRun, createLedger, decryptReceipt, digestMessage, digestSnapshots, gitBlobSha256,
   executeNotification, githubApi, listNotificationRecords, notificationDecision,
-  publicSnapshot, receiptKey, sha256, verifyLiveArtifact
+  publicSnapshot, receiptKey, reviewNotificationDecision, sha256, verifyLiveArtifact
 } from "./digest-notification.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,6 +46,25 @@ export async function dispatchNotification(digestId) {
   console.log(`Queued guarded notification for ${digestId}; delivery is not yet confirmed. Check the Notify digest subscribers workflow.`);
 }
 
+export async function dispatchReviewUpdate() {
+  const center = await getReviewCenter();
+  assertReviewCenterReady(center);
+  const { repository, api } = apiClient();
+  const sha = git("rev-parse", "HEAD");
+  if (git("status", "--porcelain", "content", "config/research-interests.json", "public/assets/papers", "public/assets/reviews")) {
+    throw new Error("Commit review content before requesting notification");
+  }
+  const data = await api(`/actions/workflows/deploy-pages.yml/runs?head_sha=${sha}&status=success&per_page=100`);
+  const run = data.workflow_runs?.find((item) => item.head_sha === sha && item.conclusion === "success");
+  if (!run) throw new Error("No successful Pages run for HEAD; push and wait for deployment first");
+  assertDeploymentRun(run, { sha, repository });
+  await api(`/actions/workflows/${WORKFLOW}/dispatches`, {
+    method: "POST",
+    body: { ref: "main", inputs: { deployment_run_id: String(run.id), review_update_only: "true" } }
+  });
+  console.log(`Queued guarded review-center notification (${center.updatedAt}); delivery is not yet confirmed. Check the Notify digest subscribers workflow.`);
+}
+
 async function prepare() {
   const { api, repository } = apiClient();
   const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, "utf8"));
@@ -47,12 +73,15 @@ async function prepare() {
   const run = await api(`/actions/runs/${id}`);
   assertDeploymentRun(run, { sha: run.head_sha, repository });
   const welcomeOnly = process.env.GITHUB_EVENT_NAME === "workflow_dispatch" && String(event.inputs?.welcome_only) === "true";
+  const reviewUpdateOnly = process.env.GITHUB_EVENT_NAME === "workflow_dispatch" && String(event.inputs?.review_update_only) === "true";
+  if (welcomeOnly && reviewUpdateOnly) throw new Error("welcome_only and review_update_only are mutually exclusive");
   const current = await api("/commits/main");
   if (!welcomeOnly && current.sha !== run.head_sha) throw new Error("This deployment has been superseded; notify from the current deployment");
   const digestId = process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ? String(event.inputs?.digest_id || "") : "";
+  if ((welcomeOnly || reviewUpdateOnly) && digestId) throw new Error("Scoped dispatch flags cannot combine with digest_id");
   if (digestId && !/^\d{4}-\d{2}-\d{2}(?:-[a-z0-9-]+)?$/.test(digestId)) throw new Error("Invalid digest ID");
   const verification = welcomeOnly ? await welcomeVerificationInput(api, run) : { mode: "artifact", runId: id, name: "github-pages" };
-  await appendFile(process.env.GITHUB_OUTPUT, `sha=${run.head_sha}\ncode_sha=${welcomeOnly ? current.sha : run.head_sha}\ndeployment_run_id=${id}\ndigest_id=${digestId}\nwelcome_only=${welcomeOnly}\nverification_mode=${verification.mode}\nartifact_run_id=${verification.runId}\nartifact_name=${verification.name}\n`);
+  await appendFile(process.env.GITHUB_OUTPUT, `sha=${run.head_sha}\ncode_sha=${welcomeOnly ? current.sha : run.head_sha}\ndeployment_run_id=${id}\ndigest_id=${digestId}\nwelcome_only=${welcomeOnly}\nreview_update_only=${reviewUpdateOnly}\nverification_mode=${verification.mode}\nartifact_run_id=${verification.runId}\nartifact_name=${verification.name}\n`);
 }
 
 async function run() {
@@ -63,6 +92,8 @@ async function run() {
   if (!/^\d+$/.test(deploymentRunId || "")) throw new Error("Missing Pages deployment run ID");
   const deployment = await api(`/actions/runs/${deploymentRunId}`);
   const welcomeOnly = process.env.WELCOME_ONLY === "true";
+  const reviewUpdateOnly = process.env.REVIEW_UPDATE_ONLY === "true";
+  if (welcomeOnly && reviewUpdateOnly) throw new Error("welcome_only and review_update_only are mutually exclusive");
   const contentSha = welcomeOnly ? deployment.head_sha : sha;
   assertDeploymentRun(deployment, { sha: contentSha, repository });
   const current = await api("/commits/main");
@@ -84,7 +115,7 @@ async function run() {
   const targets = process.env.DIGEST_ID ? all.filter((item) => item.id === process.env.DIGEST_ID) : all;
   if (!targets.length) throw new Error("No matching digest");
   const records = await listNotificationRecords(api);
-  const plans = (welcomeOnly ? [] : targets).map((snapshot) => {
+  const plans = (welcomeOnly || reviewUpdateOnly ? [] : targets).map((snapshot) => {
     const decision = notificationDecision(snapshot, records, baseline.digests);
     const exclusion = exclusions.versions?.[`${snapshot.id}:${snapshot.fingerprint}`];
     if (exclusion?.reason && decision.action === "send") return { snapshot, decision: { action: "skip", reason: "explicit-user-exclusion" } };
@@ -146,8 +177,63 @@ async function run() {
       results.push({ issue: snapshot.id, action: "failed", reason: error.message });
     }
   }
-  await writeFile(path.join(ROOT, ".generated/notification-checks/summary.json"), `${JSON.stringify({ sha: contentSha, codeSha: sha, deploymentRunId, verification: { resourceCount: verification.resourceCount, searchGzipMatches: true }, results }, null, 2)}\n`);
-  const welcomes = await runWelcomes({ snapshot: all[0], config: recipientConfig, api, key, sha: contentSha, runUrl,
+  let reviewUpdateResult = null;
+  if (reviewUpdateOnly) {
+    const center = await getReviewCenter();
+    assertReviewCenterReady(center);
+    await verifyPublishedReviewCenter(center, SITE);
+    const reviewSnapshot = {
+      id: "review-center",
+      updatedAt: center.updatedAt,
+      version: center.version,
+      directions: center.directions.length,
+      fingerprint: reviewCenterFingerprint(center)
+    };
+    const reviewRecords = await listNotificationRecords(api, {
+      environment: REVIEW_NOTIFICATION_ENVIRONMENT,
+      task: REVIEW_NOTIFICATION_TASK
+    });
+    const decision = reviewNotificationDecision(reviewSnapshot, reviewRecords);
+    if (decision.action === "blocked") {
+      reviewUpdateResult = { issue: reviewSnapshot.id, updatedAt: center.updatedAt, action: "blocked", reason: decision.reason };
+    } else {
+      const reviewLedger = createLedger(api, {
+        sha,
+        runUrl,
+        key,
+        receiptDirectory: path.join(ROOT, ".generated/review-notifications"),
+        environment: REVIEW_NOTIFICATION_ENVIRONMENT,
+        task: REVIEW_NOTIFICATION_TASK
+      });
+      const message = buildBulkMailOptions({
+        from,
+        envelopeTo: config.user || from,
+        recipients,
+        subject: buildReviewUpdateSubject(center),
+        text: buildReviewUpdateTextBody(center, SITE),
+        html: buildReviewUpdateHtmlBody(center, SITE)
+      });
+      try {
+        const result = await executeNotification({
+          snapshot: reviewSnapshot,
+          decision,
+          message,
+          claim: reviewLedger.claim,
+          persist: reviewLedger.persist,
+          classifyError: (error) => isRetryableSmtpError(error) || error.code === "EAUTH",
+          send: (mail) => withSmtpRetry(async () => {
+            const transport = nodemailer.createTransport(options);
+            try { return await transport.sendMail(mail); } finally { transport.close(); }
+          }, { retries: 2 })
+        });
+        reviewUpdateResult = { issue: reviewSnapshot.id, updatedAt: center.updatedAt, ...result };
+      } catch (error) {
+        reviewUpdateResult = { issue: reviewSnapshot.id, updatedAt: center.updatedAt, action: "failed", reason: error.message };
+      }
+    }
+  }
+  await writeFile(path.join(ROOT, ".generated/notification-checks/summary.json"), `${JSON.stringify({ sha: contentSha, codeSha: sha, deploymentRunId, verification: { resourceCount: verification.resourceCount, searchGzipMatches: true }, results, reviewUpdate: reviewUpdateResult }, null, 2)}\n`);
+  const welcomes = reviewUpdateOnly ? [] : await runWelcomes({ snapshot: all[0], config: recipientConfig, api, key, sha: contentSha, runUrl,
     directory: path.join(ROOT, ".generated/welcome-notifications"), from, sender: config.user, siteUrl: SITE,
     classifyError: error => isRetryableSmtpError(error) || error.code === "EAUTH",
     send: async mail => {
@@ -155,11 +241,17 @@ async function run() {
       try { return await transport.sendMail(mail); } finally { transport.close(); }
     }
   });
+  const summaryRows = [
+    ...results,
+    ...(reviewUpdateResult ? [reviewUpdateResult] : [])
+  ];
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY,
-    `Verified deployment: ${deploymentRunId}, content commit \`${contentSha}\`, code commit \`${sha}\`.\n\n| Issue | Notification |\n| --- | --- |\n${results.map((item) => `| ${item.issue} | ${item.action}${item.reason ? `: ${item.reason}` : ""} |`).join("\n")}\n\nReceipts describe provider acceptance, not recipient inbox delivery.\n`);
+    `Verified deployment: ${deploymentRunId}, content commit \`${contentSha}\`, code commit \`${sha}\`.\n\n| Issue | Notification |\n| --- | --- |\n${summaryRows.map((item) => `| ${item.issue} | ${item.action}${item.reason ? `: ${item.reason}` : ""} |`).join("\n")}\n\nReceipts describe provider acceptance, not recipient inbox delivery.\n`);
   console.log(JSON.stringify(results));
+  if (reviewUpdateResult) console.log(`Review-center notification: ${JSON.stringify(reviewUpdateResult)}`);
   console.log(`Welcome notifications: ${welcomes.filter(item => item.action === "sent").length} sent, ${welcomes.filter(item => item.action === "skip").length} skipped.`);
-  if ([...results, ...welcomes].some((item) => ["blocked", "failed"].includes(item.action))) throw new Error("Some notifications remain unresolved; inspect the retained encrypted receipts");
+  const outcomesToCheck = [...results, ...welcomes, ...(reviewUpdateResult ? [reviewUpdateResult] : [])];
+  if (outcomesToCheck.some((item) => ["blocked", "failed"].includes(item.action))) throw new Error("Some notifications remain unresolved; inspect the retained encrypted receipts");
 }
 
 async function importReceipt(evidenceFile, attemptId) {
@@ -195,6 +287,7 @@ async function main([command, arg, output] = process.argv.slice(2)) {
   if (command === "prepare") return prepare();
   if (command === "run") return run();
   if (command === "dispatch") return dispatchNotification(arg);
+  if (command === "dispatch-review") return dispatchReviewUpdate();
   if (command === "import-receipt") return importReceipt(arg);
   if (command === "reconcile") return importReceipt(arg, output);
   if (command === "exclude") {
