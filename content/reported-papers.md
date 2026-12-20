@@ -250,3 +250,13 @@
 | radgb-joint-radar-rgb-generation | RadGB: Joint Radar-RGB Driving Video Generation, Rain or Shine | 2612.05501 | 2026-12-15 |
 | occams-radar-relaxed-spectral-point-clouds | Occam's Radar: Relaxed Spectral Point Clouds for Unified Radar Perception | 2612.03962 | 2026-12-15 |
 | lexus-lidar-outlier-exposure | LExUS: LiDAR Outlier Exposure for 3D Unknown Segmentation in Autonomous Driving | 2612.07716 | 2026-12-15 |
+| rcsd-closed-loop-flow-matching-driving | Closed-Loop Post-Training of Flow-Matching Policies for Autonomous Driving | 2612.29249 | 2026-12-19 |
+| reins-agentic-autonomous-driving | Reins: Agentic Autonomous Driving | 2612.22840 | 2026-12-19 |
+| jepa-sim-render-free-closed-loop-simulation | JEPA-SIM: Render-Free Closed-Loop Driving Simulation | 2612.27831 | 2026-12-19 |
+| navhumans-pedestrian-closed-loop-testing | NavHumans: Safety-Critical Pedestrian Scenarios for Post-Training and Closed-Loop Evaluation | 2612.24126 | 2026-12-19 |
+| cova-counterfactual-adversarial-self-play | Counterfactual Value-Guided Adversarial Training in Self-Play for Robust Autonomous Driving | 2612.28405 | 2026-12-19 |
+| coopercast-cv2x-cooperative-perception | CooperCast: Coordinating C-V2X Direct Communication for Cooperative Perception | 2612.20277 | 2026-12-19 |
+| knut-multimodal-ood-tracking-benchmark | A Benchmark of Knowing Unknown Things in Multi-Modal Sensor Streams | 2612.25570 | 2026-12-19 |
+| raylift-multi-feature-occupancy-lifting | RayLift: Beyond Rank-One Lifting for 3D Occupancy Prediction | 2612.26376 | 2026-12-19 |
+| rcgocc-scale-adaptive-radar-camera-occupancy | RCGOcc: Scale-Adaptive Gaussian Splatting for Radar-Camera 3D Occupancy Prediction | 2612.21626 | 2026-12-19 |
+| rigitree-pose-free-4d-rig-reconstruction | RigiTree: Pose-Free 4D Reconstruction of Dynamic Urban Scenes from a Moving Camera Rig | 2612.27727 | 2026-12-19 |
