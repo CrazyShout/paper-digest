@@ -16,10 +16,10 @@ function fields(record, keys) {
 }
 
 function dedupeSearchTokens(value, existing = "") {
+  const normalizedExisting = normalizeSearchText(existing);
   const seen = new Set(
-    String(existing || "")
+    normalizedExisting
       .split(/\s+/)
-      .map((token) => normalizeSearchText(token))
       .filter(Boolean)
   );
   const tokens = [];
@@ -27,6 +27,7 @@ function dedupeSearchTokens(value, existing = "") {
     if (!token) continue;
     const key = normalizeSearchText(token);
     if (!key || seen.has(key)) continue;
+    if (key.length >= 6 && /\p{Script=Han}/u.test(key) && normalizedExisting.includes(key)) continue;
     seen.add(key);
     tokens.push(token);
   }
@@ -35,7 +36,8 @@ function dedupeSearchTokens(value, existing = "") {
 
 function stripPunctuation(value) {
   return String(value || "")
-    .replace(/[，。；！？、（）()【】\[\]《》「」『』“”‘’"',;!?]+/g, " ")
+    .replace(/https?:\/\//g, " ")
+    .replace(/[，。；！？、：—–→←↔（）()【】\[\]《》「」『』“”‘’"',;!?]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
