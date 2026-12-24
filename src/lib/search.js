@@ -25,9 +25,15 @@ export function prepareSearchRecords(records) {
   }));
 }
 
+const SEARCH_TOKEN_DELIMITERS = /[，。；！？、：—–→←↔·（）()【】\[\]《》「」『』“”‘’"',;!?=+<>±×÷≈≤≥\\\s]+/g;
+
 export function searchRecords(records, search, kind = "all") {
   const query = normalizeSearchText(search).trim();
-  const terms = query.split(/\s+/).filter(Boolean);
+  const splitTerms = query
+    .replace(/https?:\/\//g, " ")
+    .split(SEARCH_TOKEN_DELIMITERS)
+    .filter(Boolean);
+  const terms = splitTerms.length ? splitTerms : (query ? [query] : []);
   const wordQuery = /^[a-z0-9][a-z0-9 ._-]*$/.test(query);
   const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const phrasePattern = wordQuery

@@ -15,39 +15,64 @@ function fields(record, keys) {
   return keys.map((key) => text(record[key])).filter(Boolean).join(" ");
 }
 
-function dedupeSearchTokens(value, existing = "") {
+function dedupeSearchTokens(value, existing = "", { compact = false } = {}) {
   const normalizedExisting = normalizeSearchText(existing);
-  const seen = new Set(
-    normalizedExisting
-      .split(/\s+/)
-      .filter(Boolean)
-  );
-  const tokens = [];
+  const seedTokens = normalizedExisting
+    .split(/\s+/)
+    .filter(Boolean);
+  const seenExact = new Set(seedTokens);
+  const pairs = [];
   for (const token of String(value || "").split(/\s+/)) {
     if (!token) continue;
     const key = normalizeSearchText(token);
-    if (!key || seen.has(key)) continue;
-    if (key.length >= 6 && /\p{Script=Han}/u.test(key) && normalizedExisting.includes(key)) continue;
-    seen.add(key);
-    tokens.push(token);
+    if (!key || seenExact.has(key)) continue;
+    if (!compact && key.length >= 6 && /\p{Script=Han}/u.test(key) && normalizedExisting.includes(key)) continue;
+    seenExact.add(key);
+    pairs.push([compact ? key : token, key]);
   }
-  return tokens.join(" ");
+  if (!compact) {
+    return pairs.map(([output]) => output).join(" ");
+  }
+  const byLength = [...pairs].sort((a, b) => b[1].length - a[1].length);
+  let corpus = seedTokens.join("\0");
+  const keepKeys = new Set();
+  for (const [, key] of byLength) {
+    if (corpus.includes(key)) continue;
+    keepKeys.add(key);
+    corpus += `\0${key}`;
+  }
+  return pairs
+    .filter(([, key]) => keepKeys.has(key))
+    .map(([output]) => output)
+    .join(" ");
 }
 
 function stripPunctuation(value) {
   return String(value || "")
     .replace(/https?:\/\//g, " ")
-    .replace(/[，。；！？、：—–→←↔（）()【】\[\]《》「」『』“”‘’"',;!?]+/g, " ")
+    .replace(/[，。；！？、：—–→←↔·（）()【】\[\]《》「」『』“”‘’"',;!?=+<>±×÷≈≤≥\\]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function extractMathWords(mathBlock) {
+  const words = [];
+  const pattern = /\\(?:mathrm|mathbf|mathcal|operatorname|mathtt|mathsf|textit|textbf|text)\{([^{}]*)\}/g;
+  for (const match of String(mathBlock || "").matchAll(pattern)) {
+    words.push(match[1]);
+  }
+  return words.join(" ");
 }
 
 function markdownText(value) {
   return stripPunctuation(
     String(value || "")
+      .replace(/\\\$/g, " ")
+      .replace(/\$\$([\s\S]*?)\$\$/g, (_, block) => ` ${extractMathWords(block)} `)
+      .replace(/\$([^$\n]+)\$/g, (_, inline) => ` ${extractMathWords(inline)} ${inline.replace(/\\[a-zA-Z]+/g, " ").replace(/[_^&{}]/g, " ")} `)
+      .replace(/\$\$?/g, " ")
       .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/\$\$?/g, " ")
       .replace(/\\(?:mathrm|mathbf|mathcal|operatorname|mathtt|mathsf|textit|textbf|text)\{([^{}]*)\}/g, "$1")
       .replace(/\{([^{}]*)\}/g, "$1")
       .replace(/\\[a-zA-Z]+/g, " ")
@@ -58,10 +83,11 @@ function markdownText(value) {
 
 function record({ content = "", description = "", featured = false, ...rest }) {
   const seed = `${rest.title || ""} ${description} ${(rest.breadcrumbs || []).join(" ")}`;
+  const compact = ["paper", "review", "digest"].includes(rest.kind);
   return {
     ...rest,
     description,
-    content: dedupeSearchTokens(stripPunctuation(content), stripPunctuation(seed)),
+    content: dedupeSearchTokens(stripPunctuation(content), stripPunctuation(seed), { compact }),
     featured
   };
 }
