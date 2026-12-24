@@ -260,3 +260,12 @@
 | raylift-multi-feature-occupancy-lifting | RayLift: Beyond Rank-One Lifting for 3D Occupancy Prediction | 2612.26376 | 2026-12-19 |
 | rcgocc-scale-adaptive-radar-camera-occupancy | RCGOcc: Scale-Adaptive Gaussian Splatting for Radar-Camera 3D Occupancy Prediction | 2612.21626 | 2026-12-19 |
 | rigitree-pose-free-4d-rig-reconstruction | RigiTree: Pose-Free 4D Reconstruction of Dynamic Urban Scenes from a Moving Camera Rig | 2612.27727 | 2026-12-19 |
+| retrandrive-transition-aware-vla-driving | ReTranDrive: A Reinforced Transition-Aware Framework for Vision-Language-Action Autonomous Driving | 2612.38559 | 2026-12-24 |
+| drivetutor-frontier-agentic-distillation | Harnessing Frontier Models for Closed-Loop Driving | 2612.30158 | 2026-12-24 |
+| psf-progressive-sparse-forcing-wam | Do World-Action Models Need Dense World Context? Progressive Sparse Forcing for Action DiTs | 2612.30683 | 2026-12-24 |
+| coopertrace-multimodal-v2x-motion-prediction | CooperTrace: Cooperative Multi-Modal End-to-End Motion Prediction via V2X Communication | 2612.37560 | 2026-12-24 |
+| measuring-model-not-drive-corruption-audit | Measuring the Model, Not the Drive: How Well Do Open-Loop Metrics Predict Closed-Loop Driving Robustness under Visual Degradations? | 2612.29585 | 2026-12-24 |
+| driveinject-agentic-tool-hijacking | When Signs Give the Orders: A Security Analysis of Tool Hijacking by Indirect Prompt Injection in Agentic Autonomous Driving | 2612.29683 | 2026-12-24 |
+| driveregen-reconstruction-space-gaussian-generation | DriveReGen: Generating Driving Scenes as Gaussians in Reconstruction Space | 2612.36641 | 2026-12-24 |
+| fmc-hrw-open-vocabulary-occupancy | Rectifying Class-Agnostic Supervision for Open-Vocabulary 3D Occupancy Prediction | 2612.30791 | 2026-12-24 |
+| toporadar-persistent-topology-radar-segmentation | TopoRadar: Learning Persistent Topological Structure for Multi-View Radar Semantic Segmentation | 2612.34784 | 2026-12-24 |

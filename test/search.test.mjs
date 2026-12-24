@@ -52,6 +52,14 @@ test("the compressed index stays within the transfer budget and retains full rep
   assert.equal(searchRecords(records, "STU", "paper")[0].id, "paper-stu-road-anomaly-dataset");
   assert.ok(searchRecords(records, "打乱对应关系", "paper")
     .some((item) => item.id === "paper-da-wam-decision-aligned-world-model"));
+  assert.ok(searchRecords(records, "FMC+HRW", "paper")
+    .some((item) => item.id === "paper-fmc-hrw-open-vocabulary-occupancy"));
+  assert.ok(searchRecords(records, "FMC+HRW", "review")
+    .some((item) => item.id === "review-dynamic-scene-representation"));
+  assert.ok(searchRecords(records, "K-Radar+", "digest")
+    .some((item) => item.id === "digest-2026-12-24"));
+  assert.ok(searchRecords(records, "PART++", "digest")
+    .some((item) => item.id === "digest-2026-12-24"));
   const vla = searchRecords(records, "VLA", "paper");
   assert.ok(vla.some((item) => item.id === "paper-vla-end-to-end-driving"));
   assert.ok(vla.every((item) => item.kind === "paper"));

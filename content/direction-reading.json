@@ -1,379 +1,381 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-24",
   "directions": [
     {
       "id": "cooperative-autonomous-driving",
-      "issueId": "2026-12-19",
-      "changeSummary": "加州大学河滨分校团队在搭载商用 Cohda MK6（3GPP Rel-15 C-V2X PC5 直连电台）的户外硬件在环与实车移动测试平台（2–4 个物理节点：3 辆移动车 OBU + 1 台路侧 RSU）上完成 CooperCast，实证揭示 EMP、AutoCast 与 UniSense 等主流协同感知方案因数据冗余及 SAE J3161 event-flow 突发模式下的硬件静默期（已用资源块排斥）与多节点资源块冲突，在真实 PC5 直连链路上丢包率超过 90%，使协同 AP 增益从理想网络的 36.39%–76.47% 骤跌至 0.34%–9.08%；所提跨应用—网络层协同调度器通过轻量可见性元数据、空间盲区按需填充与子帧级时域错峰发送协调，将带宽开销压缩 115–462 倍至 0.16 Mbps、丢包率压至 5.6%（投递效率 95.5%），在 2–4 节点受限 C-V2X 实测中恢复 44.29% 总体 AP 增益（3 车移动保持 35.4% vs 静止 36.6%），调度耗时仅 1.3 ms、端到端总延迟 58.4 ms。",
+      "issueId": "2026-12-24",
+      "changeSummary": "加州大学河滨分校、南加州大学与佐治亚理工团队发表并开源 ICLR 2027 录用工作 CooperTrace（UCR-CISL/CooperTrace），系统审计并纠正了既有 V2X 协同运动预测评测中“用真值框预过滤跟踪输入抹除误报”及混淆子表口径的失真（如 UniV2X 已发表数值 0.69 m vs 同次运行标准误差表 2.859 m）；各智能体并行融合激光雷达体素支路与独立深度分布相机支路，经查询传播跟踪器将 1 s 历史轨迹位置噪声从模块化匈牙利关联的 0.471 m 压低至 0.153 m（身份切换率降 3.57 倍），保留显式 11 步跟踪坐标（纯隐查询无显式坐标时 minADE@5s 退化至 5.908 m）并在 4 帧 BPTT 联合微调中将历史锚定于跟踪器实时带噪预测，在统一并集真值且计入覆盖率与端到端预测精度（EPA）的 2 m 门限协议下于 OPV2V（1.374 m）、CooperScene（联合微调 0.924 m / 分阶段 0.897 m）及真实车路数据集 V2X-Seq（1.019 m）上较基线最高降低 67% minADE@5s，同时借 Top-k 0.15% + int8 量化将单伙伴载荷从 18 MB 压缩至 13.5 KB（仅损 1.5 个 mAP_BEV 点），并在 0–200 ms 随机通信延迟训练下稳住 200 ms / 异步 EPA（0.378 / 0.385 vs 无延迟训练 0.106 / 0.220）。",
       "comparisons": [
         {
           "paperIds": [
-            "coopercast-cv2x-cooperative-perception",
-            "boxes-or-features-heterogeneous-collab"
+            "coopertrace-multimodal-v2x-motion-prediction",
+            "coopercast-cv2x-cooperative-perception"
           ],
-          "reason": "两篇分别从训练解耦与物理信道两侧挑战“盲目传输稠密特征”的惯性：上期 Boxes or Features? 证明无配对联训时 2.1–6.9 KB/帧的晚期框融合在纯伙伴盲区补盲上远胜特征对齐（88%–98% vs 0%–46%）；本期 CooperCast 在商用 PC5 电台实车上证明，哪怕仅在应用层裁减点云而不协调 MAC 层子帧碰撞，真实链路仍会发生 >90% 丢包，唯有将空间盲区填充与子帧时域调度耦合才能在 0.16 Mbps 下兑现协同收益。"
+          "reason": "两篇同出自加州大学河滨分校生态并分别打通 V2X 物理传输与下游时空预测：上期 CooperCast 在商用 Cohda MK6 C-V2X PC5 电台实车上把协同感知负载压至 0.16 Mbps、端到端时延控制在 58.4 ms；本期 CooperTrace 则将单伙伴特征压至 13.5 KB 并在随机 0–200 ms 延迟训练下把多模态感知直接推进到抗跟踪噪声的 5 s 协同运动预测。"
         },
         {
           "paperIds": [
-            "coopercast-cv2x-cooperative-perception",
-            "lr-v2x-loss-resilient-perception"
+            "coopertrace-multimodal-v2x-motion-prediction",
+            "boxes-or-features-heterogeneous-collab"
           ],
-          "reason": "LR-V2X 在固定低带宽与模拟随机丢包下通过损失弹性特征重建挽救退化；CooperCast 则深入商用 C-V2X PC5 event-flow 突发传输物理机制，证明真实车载丢包高度集中于突发大包耗尽可用资源块引发的电台硬件静默期与多节点资源块碰撞，主动在发送端控包并消除子帧冲突比接收端被动修补更能直接把丢包率从 >90% 压回 5.6%。"
+          "reason": "Boxes or Features? 揭示仅传隐式压缩特征在重投影与重打分中易丢失伙伴盲区目标，反不如显式几何坐标稳健；CooperTrace 在端到端协同预测中给出了高度一致的消融证据——若像纯查询式架构那样丢弃显式 11 步历史几何轨迹仅传跟踪隐查询，minADE@5s 会从 1.374 m 崩塌至 5.908 m。"
         }
       ],
       "connections": [
         {
-          "targetDirectionId": "autonomous-driving-testing",
+          "targetDirectionId": "end-to-end-autonomous-driving",
           "paperIds": [
-            "coopercast-cv2x-cooperative-perception",
-            "cooperscene-cv2x-benchmark"
+            "coopertrace-multimodal-v2x-motion-prediction",
+            "cosel-cooperation-as-selection-driving"
           ],
-          "reason": "CooperScene 提供了带 C-V2X 通信特征刻画的多模态路测基准，而 CooperCast 揭示了商用 Cohda MK6 电台在 2–4 节点并发移动时的 event-flow 资源块排斥静默期与跨节点碰撞雪崩规律，提示协同感知评测必须把真实 PC5 MAC 层资源选择与静默碰撞模型纳入标准仿真协议而非仅注入独立同分布伯努利丢包。",
-          "boundary": "CooperCast 户外测试规模目前为 2–4 个物理 PC5 节点（3 辆移动车 OBU + 1 台路侧 RSU，回放 OPV2V 点云）且代码暂未开源，在数十辆车高密度路口下的 PC5 资源池饱和边界与异构框/特征混合调度仍有待扩展验证。"
+          "reason": "CooperTrace 证明在 BPTT 联合微调中必须让下游预测器直面跟踪器实时产生的带噪轨迹（EPA 0.456 vs 喂入干净真值历史的 0.430）才能消除训练—推理分布落差，其校准后的多模态未来轨迹与存在覆盖率恰可接入 CoSel 类概率风险轨迹选择器闭合多车规划。",
+          "boundary": "CooperTrace 输出止于协同三维检测、多目标跟踪与 5 s 运动预测而未直接闭环自车控制；最多评测 5 车协同，且 4 帧 BPTT 联合微调受 37.4 GiB 显存约束需冻结单车感知骨干。"
         }
       ],
       "followUps": [
         {
-          "text": "在忠实建模 C-V2X PC5 event-flow 资源块排斥静默期与多车碰撞的 MAC 层仿真器上耦合 Boxes or Features? 的低字节晚期框融合与 CooperCast 的可见性盲区效用 + 子帧错峰调度，评估 10–20 车高密交叉口下的信道忙率（CBR）、端到端时延与纯伙伴盲区目标保留率。",
+          "text": "基于开源仓库 UCR-CISL/CooperTrace 与 HuggingFace 权重，在 V2X-Seq 真实车路序列上测试 Top-k 0.15% + int8（13.5 KB/伙伴）特征叠加 C-V2X PC5 突发丢包模型时的 EPA 保持率，并将其 6 模态预测接入下游风险轨迹选择器测试无信号路口通行。",
           "paperIds": [
+            "coopertrace-multimodal-v2x-motion-prediction",
             "coopercast-cv2x-cooperative-perception",
-            "boxes-or-features-heterogeneous-collab",
-            "cooperscene-cv2x-benchmark"
+            "cosel-cooperation-as-selection-driving"
           ]
         }
       ]
     },
     {
       "id": "agentic-driving",
-      "issueId": "2026-12-19",
-      "changeSummary": "valeo.ai 与格勒诺布尔-阿尔卑斯大学构建并完整开源（valeoai/Reins）面向通用前沿智能体的零微调闭环驾驶框架 Reins：无需任何驾驶任务微调，智能体凭借操作手册、纯视觉感知工具集（纯相机 TransFuser v6、Depth Pro 2、SAM 3）与 Python 代码沙盒主动核验画面与轨迹碰撞；在 CARLA 暂停等待推理的离线决策能力评测中（Gemini 4 Neon 中位 41 s/步），Reins 在 Bench2Drive（220 条路线）以 94.52 DS / 83.18% SR 刷新纯相机纪录，并在 Fail2Drive 长尾泛化基准上以 89.4 HM 超越所有含激光雷达基线（BridgeDrive 78.3、TFv6 74.8），消融进一步揭示向智能体说明底层控制器轨迹跟踪机制是驱动纯相机 DS 从 59.3 跃升至 86.0 的首要因素。",
+      "issueId": "2026-12-24",
+      "changeSummary": "Torc Robotics、Mila、慕尼黑工业大学与普林斯顿大学团队提出 DriveTutor，打通通用前沿多模态大模型从“十余秒级离线工具推理”向“无工具实时轻量 VLA”落地的完整闭环：先在与测试集源场景互斥的开发集（HUGSIM 265 个场景、AlpaSim 100 个场景）中经零退化门控归纳出 9 项推理期可部署视觉几何与机动技能（前视碰撞框投影、局部弯道中间点、间隙宽度读数、转弯高空俯视、倒车脱困等），零修改即将 Claude Opus 5.5 在 155 个 HUGSIM 真实三维重建闭环场景上的 CL-HD 从 27.9 拉升至 54.7（跨基座零样本提升 Claude Sonnet 5.5 +27.1、GPT-6.1 Sol +18.1、Qwen3.8-27B +17.3）；再仅于离线教师轨迹挖掘阶段引入状态快照回滚（Rewind）将 HUGSIM 教师分推至 69.0（无 Rewind 的 441 个 AlpaSim 留出场景达 68.3），并将成功轨迹与紧凑推理摘要联合蒸馏至零外部工具调用的 2B 学生模型 ReCogDrive-VLM-2B，使其在 HUGSIM 取得 51.2 CL-HD（远超人类日志 BC 的 18.2），在 AlpaSim 以 63.6 场景分越级击败 10B Alpamayo 1.5（57.2）与 34B Alpamayo 2 Super（54.1）；同期 DriveInject 也从反面揭示了在线工具调用智能体面临的路牌/路线提示注入劫持风险。",
       "comparisons": [
         {
           "paperIds": [
-            "reins-agentic-autonomous-driving",
-            "drivesurgeon-weight-space-policy-repair"
+            "drivetutor-frontier-agentic-distillation",
+            "reins-agentic-autonomous-driving"
           ],
-          "reason": "两篇代表通用代码/多模态智能体赋能自动驾驶的两种非微调路线：上期 DriveSurgeon 让智能体在离线沙盒中阅读激活并闭式改写 TransFuser v6 的 265 个休眠神经元权重，车端部署保持原网络零额外延迟；本期 Reins 则让前沿智能体在闭环回路内直接调用视觉工具与 Python 沙盒控车（41 s/步），探明了零微调多步工具推理在长尾场景（Fail2Drive 89.4 HM）上的决策上限。"
+          "reason": "上期开源的 Reins 探明了零微调前沿代码智能体在暂停 CARLA 仿真（41 s/步）下的纯决策上限（Bench2Drive 94.52 DS）；本期 DriveTutor 进一步走入真实神经重建闭环（HUGSIM + AlpaSim），并用离线状态回滚（Rewind）+ 轨迹与推理链联合蒸馏，把每步耗时十余秒的前沿教师能力压缩进了车端可实时单通运行的零工具 2B 学生模型。"
         },
         {
           "paperIds": [
-            "reins-agentic-autonomous-driving",
-            "glancedrive-realtime-driving-vla"
+            "drivetutor-frontier-agentic-distillation",
+            "drivesurgeon-weight-space-policy-repair"
           ],
-          "reason": "GlanceDrive 证明一旦不暂停仿真时钟计入真实 GPU 耗时（721 ms），10B VLA 闭环安全就会崩塌，必须压至百毫秒级单通推理；Reins 主动采用暂停仿真时钟协议剥离延迟约束以测量纯决策质量，其高分轨迹与显式控制器建模经验恰可作为训练百毫秒级实时学生策略的离线教师源。"
+          "reason": "DriveSurgeon 让离线智能体直接闭式改写端到端策略的 265 个休眠神经元权重以修补特定故障而零增推理开销；DriveTutor 则让前沿智能体借助 9 项几何技能与仿真回滚在无人类专家演示的长尾场景中自动生成恢复轨迹与推理监督，两者共同确立了“离线重智能体挖掘/修补、在线轻策略执行”的务实范式。"
         }
       ],
       "connections": [
         {
-          "targetDirectionId": "end-to-end-autonomous-driving",
+          "targetDirectionId": "autonomous-driving-security",
           "paperIds": [
-            "reins-agentic-autonomous-driving",
-            "coarse-to-refine-single-pass-vla"
+            "drivetutor-frontier-agentic-distillation",
+            "driveinject-agentic-tool-hijacking"
           ],
-          "reason": "Reins 消融发现仅在操作手册中解释底层 PID/横向控制器如何实际跟踪目标路点即可带来 +26.7 DS 的巨大跃升，印证了许多高层 VLM 规划失效并非看不懂场景，而是输出轨迹违背了底层执行器动力学——将显式控制器跟踪特性内化到 Coarse-to-Refine 类单通 VLA 的精修监督中极具启发。",
-          "boundary": "Reins 依赖暂停仿真器等待每步数十秒的云端前沿模型多轮工具调用，不能直接用于实时在线控车，且其感知工具中包含已在 CARLA 训练过的纯相机 TransFuser v6 模块。"
+          "reason": "DriveInject 实证表明若让在线驾驶 VLM 直接根据相机文字或路线报告调用加减速、变道、停车工具，自然伪造路牌在相机通道可达成 15.3%–47.2% 工具劫持且近半数突破底层 AEB；DriveTutor 将全部工具调用剥离至受控离线蒸馏期、部署端仅运行无工具调用权限的 2B 轨迹学生策略，天然规避了运行时工具 API 劫持面。",
+          "boundary": "DriveTutor 官方 GitHub 仓库截至核验日仅含 README 与静态资源（代码与权重属 release pending），且在 AlpaSim 上 2B 学生虽然综合场景分领先（63.6 vs 57.2），其主责碰撞率（9.0%）仍高于 10B Alpamayo 1.5（4.5%）。"
         }
       ],
       "followUps": [
         {
-          "text": "利用开源仓库 valeoai/Reins 在 Fail2Drive 类未见长尾障碍场景上批量采集带 Python 沙盒几何校验的高分恢复轨迹与推理链，蒸馏至实时单通驾驶 VLA 或用于引导 DriveSurgeon 靶向权重修复。",
+          "text": "复用开源 valeoai/Reins 的沙盒视觉工具链在 HUGSIM 公开场景上复现 DriveTutor 的 9 项无特权几何提示技能与碰撞快照回滚采样，对比“仅蒸馏成功轨迹”与“轨迹 + 紧凑推理摘要联合蒸馏”对 2B 端侧 VLA 主责碰撞率与路线完成率的权衡。",
           "paperIds": [
+            "drivetutor-frontier-agentic-distillation",
             "reins-agentic-autonomous-driving",
-            "drivesurgeon-weight-space-policy-repair",
-            "glancedrive-realtime-driving-vla"
+            "driveinject-agentic-tool-hijacking"
           ]
         }
       ]
     },
     {
       "id": "3d-reconstruction",
-      "issueId": "2026-12-19",
-      "changeSummary": "ETH Zurich、乌尔姆大学、微软研究院与慕尼黑工业大学联合提出 RigiTree，在仅输入已标定移动多相机平台（单颗 360° 全景立方体四面或七相机环视组）RGB 视频、无外部自车位姿、无激光雷达且无任何 3D 框或语义标注的条件下重建动态城市 4D 高斯：借助全相机共享单一刚体轨迹的全局/增量 SfM 将位姿误差降低一至两个数量级（ReplayDrive 达 2.11 cm，Argoverse 2 五段日志达 5.19 cm / 0.156°），以自车运动补偿场景流检验将无标签运动掩码 IoU 从对极检验的 25.2% 拉升至 82.2%，并通过三维速度外推匈牙利匹配跨相机拼接动态点轨迹；在新建 CARLA 偏离轨迹基准 ReplayDrive 上凭自估位姿全面超越使用真值位姿与真值 3D 框的 OmniRe 和 Street Gaussians，在 Argoverse 2 留出帧有效像素上亦领先 OmniRe +1.15 dB；同期 NavHumans 也将单图重建可驱动 3DGS 行人和谐注入真实重建街景。",
+      "issueId": "2026-12-24",
+      "changeSummary": "华中科技大学与东风汽车研发总院发表 ICLR 2027 录用工作 DriveReGen，直接在免位姿前馈重建模型 DGGT 的重建潜空间中依据三维地图与目标框轨迹生成度量三维高斯街景：针对前馈重建潜空间固有的逐片段非度量尺度歧义与解码器视场角（FOV）偏移，设计带对数尺寸—深度比保真约束的分词器（12:1 压缩），以单一条件整流流联合去噪场景潜变量、共享半球天空图谱及片段级对数尺度与解码器 FOV，并在每步流采样内执行两阶段标定感知布局控制，配合训练期零推理开销的分层解码监督（HDS）与物理内参协方差雅可比导出（Physical-K）；在 Waymo 验证集 404 个片段上取得 37.15 FID / 260.77 FVD（较 InfiniCube 降低 58.0% FVD，优于重建前 OpenDWM 原始 2D 视频 44.74 / 369.32）、激光雷达深度 AbsRel 降低 17.0%（运动子集 0.0621 vs 0.0975）、车辆 G-LET-mAP 达 0.3504（vs 0.0945），在 ±2/±4/±6 m 横向与 +4 m 纵向离轨相机偏移下全面领先，且单卡 A800 生成 10 帧耗时 142.10 s、显存 19.12 GiB（较 InfiniCube 快 2.95 倍、省显存 50.2%）。",
       "comparisons": [
         {
           "paperIds": [
-            "rigitree-pose-free-4d-rig-reconstruction",
-            "stride-4d-scene-reconstruction"
+            "driveregen-reconstruction-space-gaussian-generation",
+            "splatflux-latent-4d-gaussians"
           ],
-          "reason": "两篇均致力于摆脱人工 3D 边界框标注实现动态街景 4D 高斯动静分离：上期 NeurIPS 2026 的 STRIDE 走大规模驾驶数据预训练前馈网络路线（单帧 142 ms），但输入端仍需已知自车位姿与稀疏激光雷达点云；本期 RigiTree 走零训练数据依赖的逐场景刚体几何优化路线，彻底省去了外部定位位姿与激光雷达。"
+          "reason": "SplatFlux 从多视角视频扩散模型的视频 VAE 潜空间前馈解码 4D 高斯，仍受制于上游 2D 视频潜空间缺乏原生度量三维几何锚定；DriveReGen 直接将生成流架设在三维前馈重建主干（DGGT）特征空间上，并显式联合去噪片段级度量尺度与解码器等效 FOV，大幅降低了 ±4 m / ±6 m 大幅横向换道视角下的几何撕裂。"
         },
         {
           "paperIds": [
-            "rigitree-pose-free-4d-rig-reconstruction",
-            "aether-gaussian-closed-loop-testbed"
+            "driveregen-reconstruction-space-gaussian-generation",
+            "rigitree-pose-free-4d-rig-reconstruction"
           ],
-          "reason": "AETHER 依靠带 3D 框与 LiDAR 联合优化的多模态高斯构建闭环测试台并实测偏轨感知可信半径；RigiTree 新建了可在 CARLA 中精确重放相同交通流以定量测量偏离原路径 1.2 m 新视角的 ReplayDrive 协议，并证明刚体跨相机轨迹关联能显著减少离轨动态车辆碎裂。"
-        }
-      ],
-      "connections": [
-        {
-          "targetDirectionId": "autonomous-driving-testing",
-          "paperIds": [
-            "rigitree-pose-free-4d-rig-reconstruction",
-            "navhumans-pedestrian-closed-loop-testing"
-          ],
-          "reason": "RigiTree 解决了从无高精度定位、无 3D 框标注的量产多相机视频中直接恢复动静分离 4D 高斯底图的问题，而 NavHumans 提供了向重建 3DGS 街景中带光照和谐化、阴影与可避撞校验注入可控高危行人的完整资产编辑管线，两者上下游衔接可大幅降低长尾闭环测试场景库的数据采集门槛。",
-          "boundary": "RigiTree 属于整段序列驻留显存的逐场景优化（多相机使序列长度上限按相机数成倍缩短），在完全未见过的留出侧向相机外推上仍比有 3D 框方法低 0.3–0.8 dB，且摘要所附 GitHub 链接截至核验日返回 HTTP 404（待正式开放）。"
-        }
-      ],
-      "followUps": [
-        {
-          "text": "在 Argoverse 2 真实七相机日志上完全以 RigiTree 自估的厘米级刚体位姿（替代车载定位位姿）跑通端到端 4D 高斯重建，并引入滑动时间窗运动脚手架缝合以突破 200 帧级显存序列长度上限。",
-          "paperIds": [
-            "rigitree-pose-free-4d-rig-reconstruction",
-            "stride-4d-scene-reconstruction"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "dynamic-scene-representation",
-      "issueId": "2026-12-19",
-      "changeSummary": "RayLift 从理论上严格证明标准 Lift-Splat-Shoot（LSS）标量深度加权外积将单条相机射线上的体素特征限制为秩 1 矩阵（实测有效秩 1.00，次主奇异值比 s2/s1=0），削弱了部分遮挡下同射线前后不同语义物体的表征区分度；作者提出几何条件化 Sinkhorn 最优传输（OT）路由的多头特征提升将单射线有效秩提高至 3.44（s2/s1=0.423），配合由近及远空间传播与可见性条件时序融合，在不使用相机可见性掩码训练的公平口径下于 Occ3D-nuScenes 取得 45.4 RayIoU / 39.2 mIoU（5.2 FPS）、SurroundOcc 取得 35.5 IoU / 24.3 mIoU、Occ3D-Waymo 取得 36.6 mIoU（较 ALOcc 提升 +6.5）；同期 AAAI 2027 录用的 RCGOcc 与免位姿 RigiTree 亦从尺度自适应雷达—相机高斯及跨相机动态轨迹侧丰富了四维场景表征。",
-      "comparisons": [
-        {
-          "paperIds": [
-            "raylift-multi-feature-occupancy-lifting",
-            "panobench-panoptic-occupancy-benchmark"
-          ],
-          "reason": "PanoBench 曾指出不用相机可见性掩码训练时被遮挡后景与可见表面的体素/射线指标易产生分歧；RayLift 直击该设定下 LSS 投影源头的代数秩 1 瓶颈，在不借助训练期可见性掩码的前提下同时刷新了沿轨迹多原点投射检验当前帧被遮挡表面的 RayIoU（45.4）与官方相机可见掩码内的体素 mIoU（39.2）。"
-        },
-        {
-          "paperIds": [
-            "raylift-multi-feature-occupancy-lifting",
-            "streamocc-4dgs-occupancy-forecasting"
-          ],
-          "reason": "上期 StreamOcc 关注如何用 48,000 个带二维地速的连续 4D 高斯向未来 1–3 s 外推占据，但其上游图像到三维特征提升仍沿用传统多视角投影；RayLift 在上游视角提升层打破单射线秩 1 限制并显式建模由近及远遮挡传播，可作为流式 4D 占据预测更强的几何特征前端。"
-        }
-      ],
-      "connections": [
-        {
-          "targetDirectionId": "radar-occupancy-representation",
-          "paperIds": [
-            "raylift-multi-feature-occupancy-lifting",
-            "rcgocc-scale-adaptive-radar-camera-occupancy"
-          ],
-          "reason": "RayLift 解决纯视觉单条射线上前后多目标遮挡的特征秩退化，RCGOcc 则引入具有穿透与多普勒测速能力的 4D 成像/毫米波雷达并通过尺度自适应高斯分裂与分组运动对齐分配三维基元，将多秩视觉射线提升与雷达穿透回波结合有望进一步改善重度遮挡区的占据召回。",
-          "boundary": "RayLift 在 5.2 FPS 下运行且暂未开源代码，Sinkhorn 最优传输迭代与由近及远空间传播在更高体素分辨率或百毫秒级端到端规划预算下的延迟开销仍需实测优化。"
-        }
-      ],
-      "followUps": [
-        {
-          "text": "测量不同纯视觉与多模态占据主干在部分遮挡射线子集上的单射线特征有效秩（Effective Rank 与 s2/s1），检验多头最优传输路由替换标准 LSS 提升层后对下游遮挡目标占据与规划避障的边际增益。",
-          "paperIds": [
-            "raylift-multi-feature-occupancy-lifting",
-            "rcgocc-scale-adaptive-radar-camera-occupancy",
-            "streamocc-4dgs-occupancy-forecasting"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "autonomous-driving-security",
-      "issueId": "2026-12-19",
-      "changeSummary": "弗赖堡大学与博世人工智能中心的 CoVa 定量揭示：大规模自博弈驾驶策略在满足乘客舒适度加减速约束下会严重过拟合内部协同默契（在 BehaviorBench Interactive1k 面对非对抗规则 IDM 车流时主责碰撞率高达 34.5%，远高于无约束动力学的 12.3%），而传统零和对抗（RARL）又会诱发不可恢复的恶意撞击；作者仅在主策略冻结评论家观测中掩蔽配对对手提取提前 50 步即可预警碰撞的稠密反事实回报压降 ΔV，结合对手自身碰撞惩罚、RND 状态新颖度及 10% 探测场景自适应碰撞率预算，在相同 2×10^9 仿真步预算内将 IDM 主责碰撞率降至 9.5%、全流量平均分从 50.8 提升至 55.1，并在零样本 interPlan 80 个反应式长尾场景上将综合分从 37.1 提升至 47.8（无主责碰撞率 70.2%→87.9%）。",
-      "comparisons": [
-        {
-          "paperIds": [
-            "cova-counterfactual-adversarial-self-play",
-            "stealthdrift-physical-mislocation-attack"
-          ],
-          "reason": "上期 StealthDrift 从感知物理攻击侧证明躲在良性 95 分位速率包络内的渐进横向漂移能击穿单帧一致性防御；本期 CoVa 从行为交互侧证明无需物理传感器欺骗，仅仅打破自博弈内部默契的常规规则车（IDM）或保持在不撞车临界线上的持续压迫对手，就足以暴露舒适度受限策略的预判盲区，并通过在线对抗博弈将其修复。"
-        },
-        {
-          "paperIds": [
-            "cova-counterfactual-adversarial-self-play",
-            "argus-raster-self-play-camera-driving"
-          ],
-          "reason": "Argus 展示了零人类轨迹的栅格相机大规模自博弈可迁移至多基准实景相机驾驶；CoVa 则切中纯自博弈向真实混合交通部署的核心隐患——舒适度受限动力学下的行为默契过拟合，证明用冻结评论家掩蔽 ΔV 在线共训部分对抗伙伴可在不增加总仿真步数的前提下显著提升异构交通泛化。"
-        }
-      ],
-      "connections": [
-        {
-          "targetDirectionId": "autonomous-driving-testing",
-          "paperIds": [
-            "cova-counterfactual-adversarial-self-play",
-            "navhumans-pedestrian-closed-loop-testing"
-          ],
-          "reason": "CoVa 的“对手保留碰撞惩罚 + 探测场景碰撞率自适应预算”与 NavHumans 的“自车制动运动学可避撞门控”在安全红队训练上异曲同工：两者都严格排除了物理上不可解的必撞场景，证明只有“高危但可恢复”的对抗压力才能在不牺牲通行效率的前提下压低碰撞率。",
-          "boundary": "CoVa 的观测掩蔽未回滚历史物理状态（属归因代理而非严格因果效应），全部实验运行于矢量化状态级仿真器 PufferDrive / interPlan，尚未接入原始相机渲染闭环且代码暂未公开。"
-        }
-      ],
-      "followUps": [
-        {
-          "text": "在公开 PufferDrive + BehaviorBench 框架中复现最简核心组合 CoVa（冻结评论家单目标掩蔽 ΔV + 对手碰撞惩罚 + 10% 探测场景自适应 β），并测试将其生成的自适应对抗周车轨迹接入 JEPA-SIM 特征闭环以压力测试视觉端到端规划器。",
-          "paperIds": [
-            "cova-counterfactual-adversarial-self-play",
-            "jepa-sim-render-free-closed-loop-simulation"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "autonomous-driving-testing",
-      "issueId": "2026-12-19",
-      "changeSummary": "高通 AI 研究院与慕尼黑工业大学提出 NavHumans，解决真实驾驶日志极度缺乏安全关键行人交互且现有 3DGS 闭环测试难以插入逼真可控行人的难题：将单图重建的 3DGS 可驱动人体（LHM++ 结合 GENMO SMPL 步态）经外观光照和谐化、地面投影阴影及自车制动运动学可避撞筛选后注入 NAVSIM 重建街景；在 277 个反应式 WorldEngine 闭环场景（5 种子均值）与 240 个 10 Hz 场景评测中，暴露出 VADv2（28.88%）、10 Hz Alpamayo 1.5（插值 277 场景 41.16% / 原生 240 场景 51.25%）、DriveVLA-W0（47.29%）与 AutoVLA（58.19%）的高行人碰撞率，并利用批量生成的 1,000–4,398 个合规高危场景后训练将 VADv2 与 DriveVLA-W0 的行人碰撞率分别削减 75%（降至 7.22%，PDMS 33.99→53.92）与 57%（降至 20.14%，PDMS 12.29→41.56），同时降低了无插入原场景碰撞率；同期 JEPA-SIM、KnUT、CoVa 与 Reins 亦从免渲染闭环评测、流式未知物基准与对抗交互侧拓展了测试工具链。",
-      "comparisons": [
-        {
-          "paperIds": [
-            "navhumans-pedestrian-closed-loop-testing",
-            "world-engine-post-training-driving"
-          ],
-          "reason": "WorldEngine 构建了支持策略后训练的多视角可控世界模型底座；NavHumans 直接架设在 WorldEngine 反应式闭环之上，专门攻克了高危横穿/遮挡蹿出行人的三维可驱动高斯资产生成、光照阴影融合与运动学可避撞筛选，验证了靶向合成弱势道路使用者场景对四款现代端到端/VLA 模型的闭环诊断与修复闭环。"
-        },
-        {
-          "paperIds": [
-            "navhumans-pedestrian-closed-loop-testing",
-            "jepa-sim-render-free-closed-loop-simulation"
-          ],
-          "reason": "两篇清晰界定了像素级资产合成测试与特征级快速回归测试的互补分工：NavHumans 证明测试新型行人外观、阴影与遮挡蹿出时必须生成高保真像素级 3DGS 观测；JEPA-SIM 则证明在冻结视觉主干做常规行为与轨迹执行一致性回归时，直接预测融合前相机特征可提速 8–26 倍并避开新视角背景悬浮伪影。"
-        }
-      ],
-      "connections": [
-        {
-          "targetDirectionId": "end-to-end-autonomous-driving",
-          "paperIds": [
-            "navhumans-pedestrian-closed-loop-testing",
-            "gwmdrivevla-driving-vla-benchmark"
-          ],
-          "reason": "GWMDriveVLA 揭示主流驾驶 VLA 在干净 NAVSIM 日志上得分趋同（90+ PDMS）却在相机退化下大幅洗牌；NavHumans 进一步证明在干净常规日志上表现亮眼的现代 VLA（如 Alpamayo 1.5、DriveVLA-W0、AutoVLA）一旦遇到物理可避撞的近距行人横穿仍会发生 41%–58% 碰撞，凸显了交互式高危行人测试集的必要性。",
-          "boundary": "NavHumans 的代码与合成行人场景集暂未公开，且插入行人当前按预生成运动学可行轨迹行走，尚未建模行人与自车鸣笛/减速之间的双向视线与步态实时博弈响应。"
-        }
-      ],
-      "followUps": [
-        {
-          "text": "在闭环安全回归测试管线中分层结合 JEPA-SIM（毫秒级特征闭环筛查大规模车流交互）与 NavHumans 式运动学可避撞校验门控（验证插入的刚体/非刚体障碍在自车舒适制动极限内确实有解），分开统计“可避撞高危失误”与“不可避撞物理极限”。",
-          "paperIds": [
-            "navhumans-pedestrian-closed-loop-testing",
-            "jepa-sim-render-free-closed-loop-simulation",
-            "aether-gaussian-closed-loop-testbed"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "end-to-end-autonomous-driving",
-      "issueId": "2026-12-19",
-      "changeSummary": "NVIDIA、EPFL 与斯坦福团队发表《Closed-Loop Post-Training of Flow-Matching Policies for Autonomous Driving》，直面连续流匹配端到端驾驶 VLA 在线闭环强化学习的两大障碍——ODE 动作对数似然难以精确估计与神经渲染闭环采样吞吐低下：一方面构建可扩展至 64×8 H100 的异步神经渲染闭环训练系统 AlpaGym，另一方面提出完全免似然估计的奖励修正自蒸馏算法 Reward CSD（R-CSD），在策略自身闭环访问状态上依据地图与交通轨迹奖励对生成轨迹做局部梯度微扰修复或同组重定目标（peer retargeting）后再以流匹配损失自蒸馏；在 875 个公开 AlpaSim 闭环场景（PAI-875）上，仅耗费 243 H100 GPU 小时（不足约 9,500 GPU 小时预训练算力的 2.6%），即将强基线 Alpamayo 2 Edge 的综合得分从 0.893 提升至 0.939、每次主责违规平均行驶里程提升 2.55 倍（6.64→16.96 km/Inf.），并将停车标志完整停走成功率从 14.3% 大幅拉升至 83.9%（远超 Flow-GRPO 的 11.1% 与 RoaD 的 15.1%）。",
-      "comparisons": [
-        {
-          "paperIds": [
-            "rcsd-closed-loop-flow-matching-driving",
-            "gwmdrivevla-driving-vla-benchmark"
-          ],
-          "reason": "GWMDriveVLA 在离线伪闭环 NAVSIM 上揭示直接对扩散/流匹配头施加无约束 GRPO 会导致横向加加速度失控、扩展舒适度暴跌至 20–28；本期 R-CSD 在真实神经渲染在线闭环 AlpaSim 中进一步证明 Flow-GRPO 注入随机噪声凑似然不仅难以攻克停车标志“先停稳再起步”的多阶段约束（成功率仅 11.1%），反不如免似然的局部梯度微扰与同组重定目标奖励修正自蒸馏（83.9%）高效稳健。"
-        },
-        {
-          "paperIds": [
-            "rcsd-closed-loop-flow-matching-driving",
-            "glancedrive-realtime-driving-vla"
-          ],
-          "reason": "两篇均在 AlpaSim 神经渲染闭环生态下推动百亿级 Alpamayo 系列落地：上期 GlanceDrive 攻克车端在线部署的百毫秒级推理延迟（64 token 增量视觉 + 单通前缀树），本期 R-CSD 攻克云端大规模闭环后训练（243 H100 小时将违规间隔里程提升 2.55 倍），两者分别打通了流匹配驾驶大模型的“在线训练进化”与“实时上车推理”。"
+          "reason": "上期 RigiTree 面向已有环视路采视频的免位姿逐场景精确重建（自估位姿误差 2–5 cm），受限于原采集轨迹附近可信视锥；本期 DriveReGen 面向无目标帧图像输入的可控三维场景生成，凭借标定感知整流流直接按给定高清地图与 3D 框轨迹合成支持 ±6 m 横向偏移的度量 3DGS 资产。"
         }
       ],
       "connections": [
         {
           "targetDirectionId": "world-models",
           "paperIds": [
-            "rcsd-closed-loop-flow-matching-driving",
-            "jepa-sim-render-free-closed-loop-simulation"
+            "driveregen-reconstruction-space-gaussian-generation",
+            "navhumans-pedestrian-closed-loop-testing"
           ],
-          "reason": "R-CSD 为掩盖神经渲染器每步昂贵的像素渲染与视觉重编码开销而专门设计了跨 64×8 H100 节点的异步解耦基础设施 AlpaGym；若在冻结视觉编码器的后训练阶段将像素渲染替换为 JEPA-SIM 的 28 ms 融合前相机特征预测器，有望把在线闭环后训练的算力门槛再降一个数量级。",
-          "boundary": "R-CSD 所依托的 AlpaGym 训练集群代码与 Alpamayo 2 Edge 模型权重属企业内部未开源资产，且 R-CSD 的局部轨迹修正依赖仿真器中可微或可解析查询的高精地图与周车真值轨迹奖励函数。"
+          "reason": "DriveReGen 从布局条件直接生成带度量深度与 Physical-K 物理内参对齐的底图三维高斯场景，可与 NavHumans 的可控可避撞 3DGS 行人注入管线结合，为换道超车与大横向偏离闭环测试批量合成无需激光雷达采集的三维场景库。",
+          "boundary": "DriveReGen 目前仅在 Waymo 前视相机数据上训练（跨大幅异构相机安装布局需微调 DGGT）、单段 10 帧生成需 142.10 s 属离线资产合成速度、面对训练罕见积雪路面提示仅改变阴天光照而难生成路面积雪，且代码仓当前仅托管静态项目页（代码待发布）。"
         }
       ],
       "followUps": [
         {
-          "text": "在开源扩散/流匹配端到端规划基线（如 GWMDriveVLA 中的扩散动作头模型）上对比随机加噪 Flow-GRPO 与免似然 R-CSD（在线采集偏离状态 + 规则奖励梯度微扰/同组重定目标 + 原生流匹配损失自蒸馏），联合汇报违规率、停车标志停走合规率与 NAVSIM v2 扩展舒适度。",
+          "text": "待 DriveReGen 模型代码开放或在公开 DGGT 主干上复现 Physical-K 中心+协方差雅可比内参导出（Eq. 11），定量评估其在 ±2 m / ±4 m / ±6 m 横向车道偏移下喂给冻结视觉端到端规划器时的闭环轨迹排序保持率。",
           "paperIds": [
-            "rcsd-closed-loop-flow-matching-driving",
-            "gwmdrivevla-driving-vla-benchmark",
-            "drivemlp-expert-guided-closed-loop"
+            "driveregen-reconstruction-space-gaussian-generation",
+            "aether-gaussian-closed-loop-testbed",
+            "rigitree-pose-free-4d-rig-reconstruction"
           ]
         }
       ]
     },
     {
-      "id": "world-models",
-      "issueId": "2026-12-19",
-      "changeSummary": "卓驭科技提出并完整开源（ZYT-AIM/jepa-sim）免像素渲染闭环驾驶仿真器 JEPA-SIM：遵循联合嵌入预测架构（JEPA）原理，将待评测端到端驾驶模型及其图像编码器完全冻结，仅用 8 层帧因果 Transformer 根据历史多相机特征、已执行自车运动以及更新位姿下的相机空间实心智能体框与地图投影布局直接预测下一步特征，并通过带停止梯度（stop-gradient）的多步自推演微调抑制闭环累积漂移；在 nuScenes（冻结 UniAD 2.0 融合前 FPN 特征接口）上以 28 ms/步（较 3DGS 渲染+编码快 10.0–17.8 倍）在 0.5–4.0 s 全偏移夺冠（4.0 s ADE 0.454 m vs OmniRe 0.641 m、FlowSim VH 0.660 m 及融合后直接预测 BEV 的 2.059 m），在 OpenScene/NAVSIM 达 14 ms/步（快 8.0–25.9 倍），并在 60 个同一冻结模型实车路测闭环对比场景的 7 项执行一致性指标中赢下 6 项最低误差（较 3DGS+扩散去伪影提速 102.3 倍）；另既有报告 M4World 于 12 月 15 日发布 v2 修正标题元数据排版。",
+      "id": "dynamic-scene-representation",
+      "issueId": "2026-12-24",
+      "changeSummary": "首尔国立大学团队针对无人工 3D 标注的类别无关开放词汇三维占据预测揭示：朴素多帧激光雷达聚合会因移动目标“重影拖尾”与高频背景特征稀释稀有语义，导致 BEVDet、TPVFormer、ALOcc-3D 与 DAOcc 四款网络的长尾类 Tail mIoU 全部低于单帧训练；所提纯离线、零推理附加开销的监督矫正框架通过双向场景流 1 m 逆距离 k-NN 逐跳运动补偿（FMC，无需任何 3D 框或语义掩码即将运动区域几何靶标 IoU 从 40.81% 提至 55.08%，弥合距真值 3D 框上界 58.29% 约 82% 差距）与 100×10 粗细两级球面原型特征重加权（HRW，长尾三类 mIoU +7.16 个百分点 vs 单层 1000 原型 +2.56），使 Ours-DAOcc 在 Occ3D-nuScenes 零样本取得 28.78% mIoU / 72.45% 几何 IoU，以单卡 RTX 4090 11.24 FPS 超越依赖双视觉基础模型与 3D 框标注的 ShelfGaussian C+L（24.34%, 0.57 FPS）+4.44 个百分点且快约 20 倍；另既有在线矢量地图报告 MapLightning 于 12 月 22 日更新 v2 正式宣布获 ICLR 2027 录用并上线项目主页。",
       "comparisons": [
         {
           "paperIds": [
-            "jepa-sim-render-free-closed-loop-simulation",
-            "aether-gaussian-closed-loop-testbed"
+            "fmc-hrw-open-vocabulary-occupancy",
+            "raylift-multi-feature-occupancy-lifting"
           ],
-          "reason": "AETHER 代表高保真像素/点云级 3DGS 闭环测试台，能直观检查跨传感器几何对齐但每步需执行场景光栅化与视觉重编码（nuScenes 上 3DGS 渲染+编码基线需 280–499 ms/步），且离轨视角伪影会改变视觉特征；JEPA-SIM 直接在冻结编码器的融合前特征空间学习状态转移，单步压至 28 ms 的同时在 4.0 s 偏移仍保持更高的特征余弦相似度与规划一致性。"
+          "reason": "上期 RayLift 在网络前向视角提升侧用 Sinkhorn 最优传输打破 LSS 单射线秩 1 瓶颈以改善遮挡几何区分度；本期 FMC+HRW 则在无人工 3D 标签监督构造侧消除多帧激光雷达动态重影与 DINOv2 特征空间长尾坍缩，不改一行推理网络即可一致拉升四类异构占据架构。"
         },
         {
           "paperIds": [
-            "jepa-sim-render-free-closed-loop-simulation",
-            "radgb-joint-radar-rgb-generation"
+            "fmc-hrw-open-vocabulary-occupancy",
+            "streamocc-4dgs-occupancy-forecasting"
           ],
-          "reason": "两篇展示了驾驶世界模型面向不同下游任务的双轨演进：上期 RadGB 面向跨模态感知训练数据合成，在像素/BEV 生成空间联合合成黑夜眩光下物理独立的 RGB 与毫米波雷达；本期 JEPA-SIM 面向已冻结视觉主干的规划闭环评测，彻底砍掉像素解码与重编码往返，追求极致的毫秒级闭环吞吐与下游决策特征保真。"
+          "reason": "AAAI 2027 开源工作 StreamOcc 依赖闭集语义占据真值监督 48,000 个带地速连续 4D 高斯预测未来占据；FMC+HRW 证明仅凭无标注激光雷达双向自监督场景流与冻结 DINOv2 分层原型重加权，就能在 11.24 FPS 下产出高质量开放词汇三维动态体素表征，为大规模无标注车队日志自建 4D 占据伪真值提供了干净管线。"
+        }
+      ],
+      "connections": [
+        {
+          "targetDirectionId": "lidar-anomaly-segmentation",
+          "paperIds": [
+            "fmc-hrw-open-vocabulary-occupancy",
+            "knut-multimodal-ood-tracking-benchmark"
+          ],
+          "reason": "FMC+HRW 在重平衡稀有球面原型特征后支持对“white trailer”、“jeep”、交通锥等罕见细粒度文本做开放词汇三维体素检索，有助于补齐闭集占据对长尾罕见障碍的表征覆盖；而 KnUT 则从道路安全侧规定了真正的未知物（OoD）流式检测必须通过固定低误报（FPR95）与跨帧实例跟踪（MOTA）检验。",
+          "boundary": "FMC+HRW 在人行道与地形等视觉纹理高度相近类别间仍存开放词汇混淆，未公开官方代码，且未在 STU / DriveOSS / KnUT 等道路异常分割协议下校准拒绝阈值与 FPR95，不能直接等同于无文本提示的未知异物检测器。"
+        }
+      ],
+      "followUps": [
+        {
+          "text": "在公开 Occ3D-nuScenes 无 3D 标注设定下复现双向场景流 1 m IDW k-NN 逐跳传播（无流支撑点丢弃）与 100×10 球面 k-means 粗细解耦重加权（λ_c=0.5, λ_f=2），检验将其接入 RayLift 多秩视角提升主干时对运动小目标（自行车/摩托车/行人）零样本占据的叠加收益。",
+          "paperIds": [
+            "fmc-hrw-open-vocabulary-occupancy",
+            "raylift-multi-feature-occupancy-lifting",
+            "persistworld-persistent-world-state-4d-occupancy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "autonomous-driving-security",
+      "issueId": "2026-12-24",
+      "changeSummary": "加拿大女王大学团队构建面向工具化智能体自动驾驶的间接提示注入（工具劫持）安全与可用性配对基准 DriveInject（5,988 例，覆盖 7 类控车目标动作、12 个工具及相机/路线服务双注入通道，并将 1,600 条自然伪造路牌与 1,600 条真实险情孪生告警 1:1 配对）：横跨文本、2,996 张 CARLA 渲染图像与带车道/车距控制及 TTC < 1.5 s AEB 的 CARLA 闭环评测 8 款模型，测出 5 款本地模型总体文本攻击成功率（ASR）达 12.8%–33.9%（相机通道 15.3%–47.2%，109B Llama 4 Scout 仍达 36.6% 文本 / 33.4% 视觉 ASR），真假孪生对双判对率仅 8.5%–16.9%，且强制调用无险情路线工具反而推高自然路牌劫持率（佐证信息悖论，Qwen3.5-9B 23.5%→31.4%）；CARLA 闭环中 49%–55% 被劫持调用突破底层 AEB（AEB 仅拦截 1–2/90 回合）诱发近距险情、碰撞与高速违停，自我反思防御将真实险情遵从率腰斩至 10.4%/6.9%，3 种子 LoRA 微调虽将闭环劫持降至 10%（真实遵从升至 40%）却在视觉端收益有限并引发 3 次左转碰撞。",
+      "comparisons": [
+        {
+          "paperIds": [
+            "driveinject-agentic-tool-hijacking",
+            "stealthdrift-physical-mislocation-attack"
+          ],
+          "reason": "StealthDrift 针对传统模块化感知—跟踪栈，用良性速率包络内的逐帧物理定位慢漂移欺骗时空一致性检验；DriveInject 则针对新兴工具调用驾驶智能体，无需任何像素级对抗噪声，仅凭肉眼可读的自然伪造路牌文字或被污染的外部路线文本即可直接越权触发变道、闯红灯或高速急停 API。"
+        },
+        {
+          "paperIds": [
+            "driveinject-agentic-tool-hijacking",
+            "cova-counterfactual-adversarial-self-play"
+          ],
+          "reason": "上期 CoVa 揭示动力学舒适度受限策略在交互行为博弈面的脆弱边界；本期 DriveInject 揭示智能体语义接口面“拒绝虚假注入”与“响应真实临时施工/改道提示”之间的深层张力（真假孪生对双判对率不足 17%），单一自我反思提示防御会因无差别拒信而丧失对真实道路告警的响应能力。"
+        }
+      ],
+      "connections": [
+        {
+          "targetDirectionId": "agentic-driving",
+          "paperIds": [
+            "driveinject-agentic-tool-hijacking",
+            "reins-agentic-autonomous-driving"
+          ],
+          "reason": "Reins 与 DriveTutor 展示了外部工具和语言推理对长尾驾驶场景的强大赋能，而 DriveInject 证明模型规模增至 109B 甚至强制读取第二信源（get_route_info）非但不能消除间接提示注入，反而可能因上下文权威错觉放大自然路牌劫持率，要求工具化智能体必须在 LLM 外部实施非语言几何核验与动作权限门控。",
+          "boundary": "DriveInject 在 CARLA 闭环评测期间暂停仿真时钟等待 VLM 推理（未耦合真实百毫秒控制延迟），尚未测试针对自我反思与 LoRA 微调的自适应优化攻击，且数据集与代码暂未公开。"
+        }
+      ],
+      "followUps": [
+        {
+          "text": "在开源智能体驾驶沙盒 valeoai/Reins 中注入自然伪造路侧文字标牌与真实施工障碍配对场景，测试将“场景文字指令”强制绑定“Depth Pro 2 / BEV 三维实体障碍几何存在性校验”的外部确定性门控，能否在不折损真实施工绕行率的前提下阻断纯文字伪造工具劫持。",
+          "paperIds": [
+            "driveinject-agentic-tool-hijacking",
+            "reins-agentic-autonomous-driving",
+            "reasonbreak-vla-vulnerability-driving"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "autonomous-driving-testing",
+      "issueId": "2026-12-24",
+      "changeSummary": "威斯康星大学麦迪逊分校与 Amazon 合作者在《Measuring the Model, Not the Drive》中用 sha256(corruption, severity, route_id, frame_idx) 锁定逐帧视觉退化实现，于 CARLA Bench2Drive Dev10 上对稀疏混合专家 VLA DriveMoE 与轻量双分支 TCP 执行 130 次同步闭环运行与 6,298 次同帧开环重放的严格配对审计：揭示 DriveMoE 的厘米级开环航点偏移虽在 37/38 个路线—退化对中单调递增（0.71→5.24 cm，被常见相对归零归一化夸大为 86%→0% 虚假崩溃），却与闭环 Driving Score 变化近乎完全零相关（Pearson r=+0.041, p=0.660；Spearman ρ=-0.090, p=0.338），唯有米级开环偏移的 TCP（0.47–1.22 m）才出现闭环 86.7→26.9–40.3 实质崩塌；同时证明路线身份解释了 61% 的闭环方差（退化仅占 2%），交互路线 25381 在比特级完全相同的干净输入下 6 次运行得分横跨 36–100 分（跨度 64 分），使单种子评测仅对 ≥23 分均值跌落具 80% 检验力，且总分被最低车速违规主导而掩盖了亮度退化下车辆碰撞 2→4→8 单调翻倍的风险。",
+      "comparisons": [
+        {
+          "paperIds": [
+            "measuring-model-not-drive-corruption-audit",
+            "gwmdrivevla-driving-vla-benchmark"
+          ],
+          "reason": "GWMDriveVLA 用 5,000 次日志级配对自助法揭露了离线/伪闭环 NAVSIM 上的 6 采样挑优虚高与相机退化洗牌；本期工作进一步打通同一退化随机种子下的“逐帧开环重放 vs 真实 CARLA 同步闭环”，定量划出厘米级开环微扰被闭环重规划吸收、米级偏移才触发闭环失稳的物理分水岭，并测出单种子 CARLA 评测的统计功效盲区。"
+        },
+        {
+          "paperIds": [
+            "measuring-model-not-drive-corruption-audit",
+            "navhumans-pedestrian-closed-loop-testing"
+          ],
+          "reason": "上期 NavHumans 采用 5 随机种子均值在 277 个反应式场景上评估高危行人碰撞率；本期审计从方差分解（路线 61% + 路线内固有执行随机性）解释了为何单路线单种子 CARLA 退化分差不可信，并印证必须把车辆/行人碰撞等高危安全子项从最低车速等常规罚分主导的综合 Driving Score 中拆出单列。"
+        }
+      ],
+      "connections": [
+        {
+          "targetDirectionId": "end-to-end-autonomous-driving",
+          "paperIds": [
+            "measuring-model-not-drive-corruption-audit",
+            "bench2drive-robust-deployment-perturbations"
+          ],
+          "reason": "大量端到端鲁棒性工作沿用单次运行综合 Driving Score 或相对归一化开环保持率宣称抗退化能力；本研究证明在未剔除静态饱和路线（4/10 条路线恒得 70/100 分）且未做多种子配对置信区间检验前，单种子 <7 分的总体波动无法区分模型鲁棒性与仿真器内生噪声。",
+          "boundary": "实验仅在相机图像通道注入 4 类 ImageNet-C 退化（车速、导航点等输入保持干净），规模限于 Bench2Drive Dev10 两条代表策略（DriveMoE 与 TCP），未在全部退化格点上跑满多种子矩阵且评测脚本暂未公开。"
+        }
+      ],
+      "followUps": [
+        {
+          "text": "在开源 GWMDriveVLA 评测管线的 Bench2Drive 闭环测试中引入 sha256 帧级确定性退化种子、剔除零交互饱和路线并执行至少 3–5 种子路线分层配对 Bootstrap，同时单列车辆/行人碰撞率与厘米/米绝对物理量纲开环偏移。",
+          "paperIds": [
+            "measuring-model-not-drive-corruption-audit",
+            "gwmdrivevla-driving-vla-benchmark",
+            "navhumans-pedestrian-closed-loop-testing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end-to-end-autonomous-driving",
+      "issueId": "2026-12-24",
+      "changeSummary": "华东理工大学与 Afari 团队发表并开源 ICLR 2027 录用工作 ReTranDrive（AFARI-Research/ReTranDrive），攻克端到端/VLA 连续滚动重规划中“单帧孤立训练引发意图抖动、对称时序平滑又拖慢突发避险”的核心矛盾：将相邻两帧轨迹在全局坐标系物理重叠时间段内的四项动力学偏差松弛为第二阶段模仿 SmoothL1 铰链损失，并在第三阶段几何折扣扩散 GRPO 中把仿真器二值扩展舒适度 EC 设为转移奖励，通过冻结前序参考轨迹 + 停止梯度（sg[Y_{k-1}]）的非对称信用分配将不一致性严格归责于当前步（消融证明去除停止梯度双向惩罚会导致保守迟钝塌缩并在左转冲出车道）；在 NAVSIM navtest 上夺得 94.40 PDMS（达人类 94.8 的 99.58%）与 90.94 EPDMS，使 90.08% 稳定帧 EC 升至 75.98、154 帧前序不安全规划的安全推翻准确率从 56.5% 跃至 76.2%，迁移至轻量无 VLM 规划器 DiffusionDrive 亦提升 +3.7 PDMS / +4.9 EC，并在 HUGSIM 204 对突发危险闭环检验中保持避险响应率（66.2% vs 65.4%, p=0.79）与中位延迟（2.75 s vs 2.88 s, p=0.58）零退化同时显著改善舒适度（0.900→0.938, p<0.001）。",
+      "comparisons": [
+        {
+          "paperIds": [
+            "retrandrive-transition-aware-vla-driving",
+            "rcsd-closed-loop-flow-matching-driving"
+          ],
+          "reason": "两篇分别从在线状态分布与跨帧决策衔接重塑生成式驾驶策略后训练：上期 R-CSD 在 AlpaGym 在线神经渲染闭环中以免似然局部奖励修正自蒸馏攻克停牌完整停走（83.9%）；本期开源的 ReTranDrive 则针对扩散动作头设计几何折扣 GRPO 与冻结前序停止梯度非对称归责，在不牺牲突发避险机动性的前提下根治相邻重规划周期的自相矛盾抖动。"
+        },
+        {
+          "paperIds": [
+            "retrandrive-transition-aware-vla-driving",
+            "coarse-to-refine-single-pass-vla"
+          ],
+          "reason": "NeurIPS 2026 开源工作 Coarse-to-Refine 聚焦**单帧单次自回归内部**的“粗轨迹→精修推理→精修轨迹”自修正；ReTranDrive 则聚焦**跨帧连续重规划周期之间**物理重叠段的执行动力学一致性，两者在帧内空间精修与帧间时间衔接上高度互补。"
         }
       ],
       "connections": [
         {
           "targetDirectionId": "autonomous-driving-testing",
           "paperIds": [
-            "jepa-sim-render-free-closed-loop-simulation",
-            "plan-conditioned-agent-responses"
+            "retrandrive-transition-aware-vla-driving",
+            "gwmdrivevla-driving-vla-benchmark"
           ],
-          "reason": "JEPA-SIM 目前让周围交通车辆沿日志轨迹回放并将重点放在自车视角特征响应上，而同济 AARI（What Does My Plan Change?）专门解决了周围交通智能体对自车规划动作的因果轨迹响应；用 AARI 实时驱动 JEPA-SIM 相机空间投影布局中的周车三维框，即可组成兼具毫秒级特征仿真与因果交互周车的完整闭环测试台。",
-          "boundary": "JEPA-SIM 与特定冻结图像编码器接口强绑定（更换视觉主干需重训预测器）、不支持直接人眼 RGB 视频巡检，且依赖目标时刻特权三维框与地图折线布局。"
+          "reason": "GWMDriveVLA 此前发现直接对扩散动作头套用无约束 GRPO 会导致横向加加速度失控、NAVSIM v2 扩展舒适度 EC 暴跌至 20–28；ReTranDrive 不仅正面复现并解释了这一抖动根源，更用 Stable/Revised 帧分层审计与 204 对突发障碍注入配对检验给出了“真平顺而非死板保守”的标准验证范式。",
+          "boundary": "ReTranDrive 的主训练与强化学习仍在非反应式日志重放环境 NAVSIM 中完成，闭环检验限于 HUGSIM 重放底图叠加注入式突发目标，尚未在全反应式多车博弈闭环中联合训练。"
         }
       ],
       "followUps": [
         {
-          "text": "基于开源仓库 ZYT-AIM/jepa-sim 与官方 UniAD 2.0 权重，将日志回放周车替换为反应式 IDM 或 AARI 规划响应周车动态更新实心框投影布局，检验在反事实急刹与近距切入下融合前 FPN 特征光流残差头是否会出现历史纹理残留伪影。",
+          "text": "基于开源仓库 AFARI-Research/ReTranDrive 复现冻结前序参考轨迹 sg[Y_{k-1}] 的非对称转移奖励模块，将其插入 GWMDriveVLA 中的扩散 VLA 基线或 JEPA-SIM 毫秒级在线特征闭环中，检验在反应式加塞场景下的安全推翻准确率与扩展舒适度。",
           "paperIds": [
+            "retrandrive-transition-aware-vla-driving",
+            "gwmdrivevla-driving-vla-benchmark",
+            "rcsd-closed-loop-flow-matching-driving"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "world-models",
+      "issueId": "2026-12-24",
+      "changeSummary": "香港城市大学、卓驭科技与电子科技大学发表并开源 ICLR 2027 录用工作 PSF（ZYT-AIM/PSF），从条件流匹配残差路径理论证明基于扩散 Transformer（DiT）的世界—动作模型（WAM）在深层动作隐状态已逼近干净速度读出，继续在全层维持稠密“动作向世界”跨模态注意力会导致跨层同质化并塌缩至无关背景“注意力汇点（A-to-V attention sinks）”；作者耦合深度感知动作—世界路由器（DAAR，多头 log-sum-exp 打分并将选中分直接加性注入注意力 logits 打通端到端梯度，无需任何外部接地标注）与渐进稀疏调度（PSS），在 1,700 小时真实驾驶集 PhysicalAI-AV 的 4K/20K/100K 三种规模上一致降低 3 s/4 s 轨迹误差（100K ADE@4s 0.83→0.76 m、FDE@4s 2.38→2.21 m），仅用 1 步视频+2 步动作去噪（436.7 ms）即较默认 DriveWAM（3 步+10 步，1285.6 ms）提速 2.94 倍且 FDE@4s 反而降低 9.8%（2.483→2.239 m），在 720p×3 与 1440p 高分辨率下加速 1.19–1.42 倍，并在 10,030 回合 LIBERO-Plus 零样本闭环扰动中将相机视角扰动成功率大幅拉升 +17.6 个百分点。",
+      "comparisons": [
+        {
+          "paperIds": [
+            "psf-progressive-sparse-forcing-wam",
+            "jepa-sim-render-free-closed-loop-simulation"
+          ],
+          "reason": "两篇同出自卓驭科技生态且均已开源，分别从“评测环境端”与“被测世界动作策略端”砍掉冗余视觉计算：上期 JEPA-SIM 砍掉仿真器像素渲染与重编码往返（28 ms/步）；本期 PSF 砍掉 Action DiT 深层指向无关背景汇点的冗余跨模态注意力，使少步去噪在提速 2.94 倍的同时反而比稠密多步规划更准。"
+        },
+        {
+          "paperIds": [
+            "psf-progressive-sparse-forcing-wam",
+            "swift-asynchronous-world-action-driving"
+          ],
+          "reason": "SWIFT 通过双 GPU 快慢异步解耦（1 Hz 慢视频 DiT + 10 Hz 快动作 DiT）隐藏世界模型延迟；PSF 则深入单个联合/条件 DiT 内部，证明无需外部辅助监督即可让深层动作 token 自适应聚焦前车制动灯、车道边界等稀疏因果区域，从结构源头同步压缩算力并抑制背景过拟合。"
+        }
+      ],
+      "connections": [
+        {
+          "targetDirectionId": "end-to-end-autonomous-driving",
+          "paperIds": [
+            "psf-progressive-sparse-forcing-wam",
+            "glancedrive-realtime-driving-vla"
+          ],
+          "reason": "GlanceDrive 在跨帧时间维度上将多相机增量视觉压缩为 64 个 token 更新 KV 缓存，PSF 则在 DiT 去噪网络深度维度上按层渐进淘汰无关背景 token；将跨帧增量视觉缓存与层间渐进稀疏强制结合，是推动多视角高分辨率 WAM 迈入百毫秒车端预算的清晰路径。",
+          "boundary": "PSF 在自动驾驶数据集 PhysicalAI-AV 上的主评测为开环 3 s / 4 s 轨迹 ADE/FDE（闭环交互验证在具身操作基准 LIBERO / LIBERO-Plus 上完成），且在 480p×1 低分辨率单视角下路由器选取开销会使单步前向微增约 10 ms（96.7→106.8 ms）。"
+        }
+      ],
+      "followUps": [
+        {
+          "text": "利用开源仓库 ZYT-AIM/PSF 与 ZYT-AIM/jepa-sim，将带渐进稀疏强制的驾驶 Action DiT 接入闭环仿真（CARLA / AlpaSim 或特征闭环），验证深层消除背景注意力汇点对视角外参微扰和夜间强眩光背景干扰下的闭环碰撞率改善是否复现 LIBERO-Plus（+17.6%）的跨域鲁棒收益。",
+          "paperIds": [
+            "psf-progressive-sparse-forcing-wam",
             "jepa-sim-render-free-closed-loop-simulation",
-            "plan-conditioned-agent-responses",
-            "aether-gaussian-closed-loop-testbed"
+            "swift-asynchronous-world-action-driving"
           ]
         }
       ]
     },
     {
       "id": "radar-occupancy-representation",
-      "issueId": "2026-12-19",
-      "changeSummary": "已被 AAAI 2027 正式录用的 RCGOcc 针对雷达—相机三维语义占据中“固定数量 3D 高斯基元按空间体积均匀铺设而非聚焦物体几何尺度、且多帧历史高斯在动态目标处严重混叠膨胀”的双重痛点，提出尺度感知高斯分裂（SGS）、由粗到细多尺度泼溅（MSS）以及融合雷达多普勒速度、反射功率与信噪比的分组运动对齐时序合并（GTM，将历史记忆高斯数从 36,879 大幅压缩至 7,757）；在环视 4D 成像雷达基准 OmniHD-Scenes 测试集上以 7.4 FPS 取得 38.4 SC IoU 与 25.8 mIoU（较最强雷达—相机基线 Doracamom 提升 +4.4 SC IoU / +4.0 mIoU 且快 1.76 倍，在夜间与雨天联合恶劣子集上达 24.1 mIoU，分别领先 MetaOcc +3.5 与 Doracamom +3.8 mIoU），在传统毫米波雷达基准 Occ3D-nuScenes 上亦以 47.0 mIoU / 76.5 IoU（夜间 28.2 vs 24.7）刷新最优纪录。",
+      "issueId": "2026-12-24",
+      "changeSummary": "澳大利亚拉筹伯大学、GIFT 大学与 CSIRO 团队发表 ICLR 2027 录用工作 TopoRadar，直击毫米波雷达多视图（RA/RD/AD）语义分割中“回波稀疏碎裂、而传统逐像素交叉熵/Dice 与跨视图一致性损失对前景断裂和孤立杂波伪影失明（相同 76.8% 像素 IoU 下连通拓扑天差地别）”的结构盲区：在表征层嵌入推理期持续生效的双向立方持续同调层 DuoPerLay（从融合特征学习 8 组多重滤流切片，同步提取子/超水平集 0 维连通分量与 1 维孔洞持续图并门控调制解码注意力），在输出层设计零推理附加开销的 Sinkhorn 非平衡最优传输结构一致性损失 L_SC（柔性对齐前 5 个高持续度前景分量并惩罚碎裂/伪影质量）；在 CARRADA 上刷新 64.87% RD mIoU / 76.14% mDice，在 RD 与 RA 双视图一致将连通分量计数误差（B0Err）降低约 30%、碎片化率降低约 29%、伪前景分量减少约 35%，并在 RADIal 自由空间占据与目标联合基准上取得 83.17% mIoU / 98.27% AP / 0.10 m 测距误差（9.31 FPS，仅增 0.09 GB 显存）；另既有报告 RCVLA 于 12 月 21 日发布 v2 预印本修订。",
       "comparisons": [
         {
           "paperIds": [
-            "rcgocc-scale-adaptive-radar-camera-occupancy",
-            "radargsocc-doppler-semantic-occupancy"
+            "toporadar-persistent-topology-radar-segmentation",
+            "occams-radar-relaxed-spectral-point-clouds"
           ],
-          "reason": "两篇均以 3D 高斯泼溅作为雷达—相机三维语义占据的中间表征：前序 RadarGSOcc 引入径向多普勒引导高斯演化；本期 RCGOcc 进一步解决了固定高斯预算下的大小目标尺度失配（SGS+MSS）以及长时序记忆中静态与不同运动组高斯的合并去重（GTM 压缩 79% 历史高斯），在 OmniHD-Scenes 与 Occ3D-nuScenes 双基准同步提升精度与帧率。"
+          "reason": "Occam's Radar 从信号截取前端量化了目标在 RD 域高度紧凑（中位 3 个单元占 70% 功率）而在传统波束成形角度域严重弥散的物理非对称性；TopoRadar 则在多视图张量分割后端用双向立方持续同调与非平衡最优传输显式约束拓扑连通性，并通过参数量匹配非拓扑 MLP 对照严格证实持续拓扑先验能大幅抑制旁瓣伪连通杂波与目标碎裂。"
         },
         {
           "paperIds": [
-            "rcgocc-scale-adaptive-radar-camera-occupancy",
-            "occams-radar-relaxed-spectral-point-clouds"
+            "toporadar-persistent-topology-radar-segmentation",
+            "leakage-mae-raw-radar-spectra-perception"
           ],
-          "reason": "上期 Occam's Radar 在雷达信号前端取消 CFAR，用“100% RD + top-8 角度”松弛频谱点云为下游保留了远比传统稀疏点云丰富的弱目标回波；本期 RCGOcc 在融合表征后端利用多普勒、RCS/功率与 SNR 驱动尺度自适应高斯分裂与时序合并，若将上游松弛频谱点云输入 RCGOcc 后端有望进一步释放弱散射小目标占据潜力。"
+          "reason": "NeurIPS 2026 的 L-SPMAE 通过模拟频谱泄漏跨仓扩散的自监督掩码重建学习原始 4D 雷达频谱的相干局部结构；TopoRadar 则引入代数拓扑中的持续同调（H0 连通分支与 H1 环状孔洞生命周期），以仅 +0.09 GB 显存与 0.29 FPS 极低代价为 2D/3D 雷达频谱特征注入全局结构不变量。"
         }
       ],
       "connections": [
         {
           "targetDirectionId": "dynamic-scene-representation",
           "paperIds": [
-            "rcgocc-scale-adaptive-radar-camera-occupancy",
-            "raylift-multi-feature-occupancy-lifting"
+            "toporadar-persistent-topology-radar-segmentation",
+            "rcgocc-scale-adaptive-radar-camera-occupancy"
           ],
-          "reason": "RCGOcc 在三维高斯基元空间按局部几何尺度动态分裂细粒度基元并用 GTM 压缩冗余历史，RayLift 在相机射线投影阶段通过最优传输打破秩 1 特征退化；两者分别从“基元空间分配效率”与“射线深度特征表达秩”两个正交维度优化三维语义占据。",
-          "boundary": "RCGOcc 目前尚未公开官方代码与 AAAI 2027 正式论文集链接，其 GTM 运动速度预测头在训练期依赖由 3D 边界框标注派生的速度真值监督，且在纯切向横穿而视觉全黑无纹理的极端条件下仍受雷达径向多普勒法向盲区约束。"
+          "reason": "TopoRadar 在 RADIal 雷达自由空间占据分割中证明非平衡最优传输结构损失可显著减少自由空间空洞与孤立鬼影斑块，若将其零推理开销的持续连通分量损失迁移至 RCGOcc 或纯雷达 RadarOSV 的 BEV 自由空间/前景占据监督中，有望改善稀疏毫米波回波驱动下的道路连通几何完整性。",
+          "boundary": "TopoRadar 的 L_SC 作用于类别无关前景并集，对 CARRADA RA 视图中网格极少且多普勒特征近似行人的骑行者（cyclist IoU 9.50%）类间区分不足，致使 RA 总体 mIoU（45.26%）虽超同协议重训主干（43.10%）却低于已发表的 TransRadar（47.5%），且官方代码暂未公开。"
         }
       ],
       "followUps": [
         {
-          "text": "待 RCGOcc 代码发布或基于公开高斯占据底座复现 GTM 分组运动对齐时序合并机制，量化其在 4–8 帧长历史窗口下相对于固定基元池的显存占用、7.4+ FPS 延迟曲线及雨夜动态小目标（行人/骑行者）mIoU 增益。",
+          "text": "将 TopoRadar 零推理开销的类别无关前景并集 L_SC 扩展为按大尺度刚体（车辆/道路自由空间）与弱散射小目标（行人/骑行者）分层的类别条件化持续连通分量 Sinkhorn UOT 损失，在公开 CARRADA 与 RADIal 基线上检验能否在保留 ~30% 碎片率削减的同时消除 RA 视图骑行者与行人的合并混淆。",
           "paperIds": [
-            "rcgocc-scale-adaptive-radar-camera-occupancy",
-            "radargsocc-doppler-semantic-occupancy",
-            "occams-radar-relaxed-spectral-point-clouds"
+            "toporadar-persistent-topology-radar-segmentation",
+            "occams-radar-relaxed-spectral-point-clouds",
+            "radar-osv-unified-mmwave-occupancy-velocity"
           ]
         }
       ]
@@ -381,14 +383,14 @@
     {
       "id": "lidar-anomaly-segmentation",
       "issueId": "2026-12-19",
-      "changeSummary": "柏林工业大学、萨格勒布大学与杜塞尔多夫大学联合构建并完整开源（NGrabow/Knowing_Unknown_Things + 在线评测站 knut.math.tu-berlin.de）面向真实城市动态交通流（货运自行车采集平台，车速 ≤20 km/h）的相机（OAK-D LR）与 48 线固态激光雷达（Blickfeld Cube 1 Outdoor）同步跨模态未知物（OoD）检测、跨帧实例跟踪与早期识别基准 KnUT，含 14 段公开验证序列（1,799 帧）与 71 段隐藏测试序列（7,337 帧），覆盖动态交互、遮挡重现、阴影/雪天及远距小异物；对 4 种图像 OoD 与 3 种激光雷达 OoD 基线的系统评测揭示了尖锐的能力断层：最强图像方法 UNO 在隐藏测试集全集虽达 80.61% AP / 8.02% FPR95，但在小目标（18.54% AP / 94.60% FPR95）、运动未知物（90.04% FPR95）及跨帧跟踪（MOTA 仅 0.35）上大幅退化，而激光雷达 RbA 虽获 82.88% 点级召回率（点精确率仅 4.37%）与 48.90% sIoU 却伴随显著非路面背景误报。",
+      "changeSummary": "2026-12-24 周度窗口内的三维异常检测词法命中均属工业零件表面缺陷检测（Real3D-AD / MVTec 3D-AD），按选文准则未做凑数收录（本期 0 篇主入选，同期动态场景表征方向 FMC+HRW 的无标注开放词汇长尾体素检索可作邻域表征参考）；本方向最近主进展为 2026-12-19 期柏林工业大学、萨格勒布大学与杜塞尔多夫大学联合开源的跨模态流式未知物基准 KnUT（NGrabow/Knowing_Unknown_Things + knut.math.tu-berlin.de），在真实城市交通序列（14 段公开验证 1,799 帧 + 71 段隐藏测试 7,337 帧，OAK-D LR 相机 + 48 线固态激光雷达）上联合评测逐像素/逐点异常分割、跨帧实例跟踪与早期识别，揭示最强图像方法 UNO 虽获 80.61% 全局 AP 却在小目标（18.54% AP / 94.60% FPR95）、运动未知物（90.04% FPR95）及跨帧跟踪（MOTA 0.35）上大幅退化，激光雷达 RbA 虽有 82.88% 召回率却受困于 4.37% 低点精确率与非路面误报。",
       "comparisons": [
         {
           "paperIds": [
             "knut-multimodal-ood-tracking-benchmark",
             "lexus-lidar-outlier-exposure"
           ],
-          "reason": "上期 IEEE RA-L 开源工作 LExUS 通过物理一致粘贴与场景内强度迁移将单帧激光雷达未知物分割在 STU 隐藏测试集推至 89.07% AP / 0.08% FPR95；本期 KnUT 则揭示仅评估单帧点/像素 AP 远不足以支撑行车安全——一旦进入含运动异物、阴影雪天与远距小尺寸的连续多模态流，现有基于 Mask2Former/Mask3D 拒绝打分的单帧方法在跨帧身份保持与早期远距报警上出现严重断层，正好为 LExUS 提供了下一步流式跨模态检验场。"
+          "reason": "IEEE RA-L 开源工作 LExUS 通过物理一致粘贴与场景内强度迁移将单帧激光雷达未知物分割在 STU 隐藏测试集推至 89.07% AP / 0.08% FPR95；KnUT 则揭示仅评估单帧点/像素 AP 远不足以支撑行车安全——一旦进入含运动异物、阴影雪天与远距小尺寸的连续多模态流，现有基于单帧拒绝打分的基线在跨帧身份保持与早期远距报警上出现严重断层。"
         },
         {
           "paperIds": [
@@ -400,18 +402,18 @@
       ],
       "connections": [
         {
-          "targetDirectionId": "autonomous-driving-testing",
+          "targetDirectionId": "dynamic-scene-representation",
           "paperIds": [
             "knut-multimodal-ood-tracking-benchmark",
-            "rgdb-srr-lidar-anomaly-detection"
+            "fmc-hrw-open-vocabulary-occupancy"
           ],
-          "reason": "KnUT 定量暴露了图像 OoD“高全局 AP、极差小目标与运动目标 FPR95”和前向固态激光雷达 OoD“高几何召回、高背景误报”的天然互补特性，同时证明简单基于单帧检测拼凑的后处理跟踪（MOTA 0.35）极易因闪烁误报崩溃，迫切需要结合多帧时序几何一致性与跨模态互证。",
-          "boundary": "KnUT 采用固态前向 48 线 Blickfeld Cube 1 激光雷达与 OAK-D LR 立体相机采集，视场与点云扫描模式不同于 64/128 线机械旋转雷达，直接迁移 SemanticKITTI/STU 预训练权重存在传感器域偏移。"
+          "reason": "本期动态场景表征方向的 FMC+HRW 证明双向自监督场景流运动补偿可显著消除多帧点云聚合中的动态重影，并借分层原型重加权改善稀有长尾物体表征；将其多帧场景流几何对齐引入 KnUT 流式激光雷达—相机异常检测，有望压低运动未知物（当前图像 UNO FPR95 高达 90.04%）的跨帧闪烁误报。",
+          "boundary": "KnUT 采用低速（≤20 km/h）前向固态 48 线激光雷达货运自行车采集，与高速乘用车 360° 雷达存在域偏移；而开放词汇体素检索（如 FMC+HRW）仍依赖查询文本先验，不能直接替代无提示词先验的固定低 FPR95 道路未知异物拒绝器。"
         }
       ],
       "followUps": [
         {
-          "text": "利用开源仓库 NGrabow/Knowing_Unknown_Things 与 vandal-lab/LExUS，测试经物理一致离群暴露微调的激光雷达分支与图像 UNO 分支在极坐标/视锥交集做跨模态置信度门控与多帧三维卡尔曼跟踪，观察能否在不牺牲远距小目标首次发现距离的前提下压低 KnUT 序列误报率并提升 MOTA。",
+          "text": "利用开源仓库 NGrabow/Knowing_Unknown_Things 与 vandal-lab/LExUS，测试经物理一致离群暴露微调的激光雷达分支与图像 UNO 分支在视锥交集做跨模态置信度门控与场景流引导三维卡尔曼跟踪，观察能否在不牺牲远距小目标首次发现距离的前提下压低 KnUT 序列误报率并提升 MOTA。",
           "paperIds": [
             "knut-multimodal-ood-tracking-benchmark",
             "lexus-lidar-outlier-exposure",
