@@ -1,11 +1,11 @@
 {
-  "version": 3,
+  "version": 4,
   "id": "agentic-driving",
   "title": "驾驶智能体：语言、工具、记忆与动作",
   "subtitle": "语言推理怎样获得信息，又怎样真正影响驾驶决策。",
   "abstract": "驾驶智能体将语言、检索、工具与记忆接入决策过程。新增信息、推理程序和动作接口是不同的设计因素；本文围绕这些因素讨论代表方法，并比较理由—动作关联、经验迁移及运行时成本的证据。",
-  "reviewedAt": "2026-11-06",
-  "searchWindow": "基础文献与近年方法并列比较；2026-11-06 重新打开既有引用的一手正文并核对当前论断，补读近期本库与外部近邻。查询执行、受限来源与候选去向见检索审计；本次阅读为论断级复核，不表示逐篇复现实验。",
+  "reviewedAt": "2026-12-24",
+  "searchWindow": "基础文献与近年方法并列比较；2026-11-06 重新打开既有引用的一手正文并核对当前论断，补读近期本库与外部近邻。查询执行、受限来源与候选去向见检索审计；本次阅读为论断级复核，不表示逐篇复现实验。；2026-12-24 执行45天周期实质复核：重验既有引用一手链接并刷新推荐综述 OpenAlex 引文快照，补入零微调前沿代码智能体沙盒闭环（Reins）、离线权重空间休眠神经元无梯度策略修补（DriveSurgeon）及结构化几何技能发现与状态回滚离线蒸馏（DriveTutor）三项近期代表作。",
   "sections": [
     {
       "id": "interfaces",
@@ -33,7 +33,7 @@
         "evolution",
         "taxonomy"
       ],
-      "body": "语言推理的一个起点是 Chain-of-Thought：在提示中提供中间步骤，帮助模型处理算术、常识和符号问题。ReAct 进一步交替生成思考、任务动作和外部观察，让计划随反馈更新。两者分别提供了展开推理和主动获取信息的机制，原始实验并不涉及驾驶控制。[chain-of-thought-2022, react-2023]\n\nGPT-Driver 和 LanguageMPC 将语言处理接到规划或高层控制，DiLu 与 Agent-Driver 加入经验和工具，DriveVLM 将复杂场景理解与传统驾驶栈结合。这些系统的差异包括读入的信息、可执行的内部操作，以及结果如何进入规划器。[gpt-driver-2023,languagempc-2023,dilu-2024,agent-driver-2024,drivevlm-2025]\n\n另一些方法改变推理可用的内容。GeoCoTDrive 先找到与规划有关的二维区域，再从几何模型提取局部三维先验；KnowVal 检索驾驶规则并评价轨迹；X-Mind 用未来鸟瞰图（BEV）草图，HyWorldVLA 用预测潜状态提供时间信息。它们给模型补充的证据不同，结果需要分别理解为几何、知识或未来信息的作用。[geocotdrive-2026, knowval-2026, x-mind-2026, hyworldvla-2026]\n\n几何查询、驾驶规则和未来状态分别补充空间、规范与时间信息。一次工具调用的收益可能来自额外证据，也可能来自调用时机和后续使用方式。把原始输入、工具返回与动作输出对应起来，有助于分析究竟是哪一部分改变了决策。[geocotdrive-2026,knowval-2026,x-mind-2026,hyworldvla-2026]",
+      "body": "语言推理的一个起点是 Chain-of-Thought：在提示中提供中间步骤，帮助模型处理算术、常识和符号问题。ReAct 进一步交替生成思考、任务动作和外部观察，让计划随反馈更新。两者分别提供了展开推理和主动获取信息的机制，原始实验并不涉及驾驶控制。[chain-of-thought-2022, react-2023]\n\nGPT-Driver 和 LanguageMPC 将语言处理接到规划或高层控制，DiLu 与 Agent-Driver 加入经验和工具，DriveVLM 将复杂场景理解与传统驾驶栈结合。这些系统的差异包括读入的信息、可执行的内部操作，以及结果如何进入规划器。[gpt-driver-2023,languagempc-2023,dilu-2024,agent-driver-2024,drivevlm-2025]\n\n另一些方法改变推理可用的内容。GeoCoTDrive 先找到与规划有关的二维区域，再从几何模型提取局部三维先验；KnowVal 检索驾驶规则并评价轨迹；X-Mind 用未来鸟瞰图（BEV）草图，HyWorldVLA 用预测潜状态提供时间信息。它们给模型补充的证据不同，结果需要分别理解为几何、知识或未来信息的作用。[geocotdrive-2026, knowval-2026, x-mind-2026, hyworldvla-2026]\n\n几何查询、驾驶规则和未来状态分别补充空间、规范与时间信息。一次工具调用的收益可能来自额外证据，也可能来自调用时机和后续使用方式。把原始输入、工具返回与动作输出对应起来，有助于分析究竟是哪一部分改变了决策。[geocotdrive-2026,knowval-2026,x-mind-2026,hyworldvla-2026]\n\n近期工作进一步把工具设计细化为执行器几何对齐与可迁移技能归纳。Reins 在不作任何驾驶微调的条件下，向通用前沿代码智能体提供视觉感知工具、Python 几何计算沙盒及操作手册；其受控消融显示，在手册中显式说明底层横向/纵向控制器的前视跟踪动力学，是将纯相机 Bench2Drive 驾驶分从 59.3 拉升至 86.0 的首要因素（完整系统达 94.52 DS、Fail2Drive 89.4 HM）。DriveTutor 则在源场景隔离的开发集（HUGSIM 265 场景、AlpaSim 100 场景）上经控制集零退化门控归纳出前视碰撞框投影、可通行间隙宽度读数、转弯高空俯视与倒车脱困等 9 项可部署技能，无需改动模型权重即将多款闭源与开源基座在 HUGSIM 重建闭环上的 CL-HD 提升 17.3–27.1 分；两项实验均需区分暂停时钟等待十余秒的离线决策上限与实时控车条件。[reins-2026, drivetutor-2026]",
       "referenceIds": [
         "gpt-driver-2023",
         "languagempc-2023",
@@ -45,7 +45,9 @@
         "hyworldvla-2026",
         "geocotdrive-2026",
         "chain-of-thought-2022",
-        "react-2023"
+        "react-2023",
+        "reins-2026",
+        "drivetutor-2026"
       ]
     },
     {
@@ -98,7 +100,7 @@
         "challenges",
         "outlook"
       ],
-      "body": "每次都运行完整推理会增加等待。双过程规划用视觉仲裁器（Arbiter）在快动作与慢推理之间选择；STEER 则在同一输入下比较两条路线的环境回报，直接学习何时思考。AgentThink 把工具选择纳入训练，DrivingAgent 区分系统设计与运行时调度。这些方法开始把“是否调用某个能力”本身视为决策。[cognitive-dual-process-2026, steer-2026, agentthink-2025, drivingagent-2026]\n\n推理路线、工具选择与参数更新具有不同的运行成本。STEER 学习快慢路线的选择，AgentThink 学习工具使用，DrivingAgent 处理运行时调度；VLM-CASE 将语义判断转成动力学安全包络。GNSS-VLM 的监测与 Talk2Drive 的个性化任务又具有不同调用频率，不能按同一种控制周期理解。[steer-2026,agentthink-2025,drivingagent-2026,vlm-case-2026,vlm-gnss-spoofing-2026,talk2drive-2024]\n\n连续驾驶中，已经得到的推理结果可能很快过期，也可能在若干时刻仍然有效。如何复用有效状态、在缺少几何或规则证据时调用相应工具，涉及信息价值与时限的共同判断。这个问题可以在已有快慢路由和工具机制上展开，不必预设更长的推理总会改善动作。[steer-2026,agentthink-2025,hindsight-foresight-2026]",
+      "body": "每次都运行完整推理会增加等待。双过程规划用视觉仲裁器（Arbiter）在快动作与慢推理之间选择；STEER 则在同一输入下比较两条路线的环境回报，直接学习何时思考。AgentThink 把工具选择纳入训练，DrivingAgent 区分系统设计与运行时调度。这些方法开始把“是否调用某个能力”本身视为决策。[cognitive-dual-process-2026, steer-2026, agentthink-2025, drivingagent-2026]\n\n推理路线、工具选择与参数更新具有不同的运行成本。STEER 学习快慢路线的选择，AgentThink 学习工具使用，DrivingAgent 处理运行时调度；VLM-CASE 将语义判断转成动力学安全包络。GNSS-VLM 的监测与 Talk2Drive 的个性化任务又具有不同调用频率，不能按同一种控制周期理解。[steer-2026,agentthink-2025,drivingagent-2026,vlm-case-2026,vlm-gnss-spoofing-2026,talk2drive-2024]\n\n连续驾驶中，已经得到的推理结果可能很快过期，也可能在若干时刻仍然有效。如何复用有效状态、在缺少几何或规则证据时调用相应工具，涉及信息价值与时限的共同判断。这个问题可以在已有快慢路由和工具机制上展开，不必预设更长的推理总会改善动作。[steer-2026,agentthink-2025,hindsight-foresight-2026]\n\n为了绕开在线多轮工具调用的十秒级延迟，另一条清晰路径是让重型智能体只留在离线阶段充当策略手术刀或数据教练。DriveSurgeon 让离线代码智能体读取端到端模型中间层激活，通过闭式拟合改写少量休眠神经元并经外部回归测试门控修补加塞盲区，车端推理完全保持原网络耗时；DriveTutor 则仅在离线教师数据挖掘时启用仿真器状态快照回滚（Rewind）攻克长尾死局，再把成功轨迹与紧凑推理摘要联合蒸馏进推理期零工具开销的 2B 学生模型 ReCogDrive-VLM-2B（HUGSIM CL-HD 从 27.4 升至 51.2，AlpaSim 场景分达 63.6，惟主责碰撞率 9.0% 仍需与更低碰撞基线并列审视）。[drivesurgeon-2026, drivetutor-2026]",
       "referenceIds": [
         "talk2drive-2024",
         "agentthink-2025",
@@ -107,7 +109,9 @@
         "vlm-case-2026",
         "vlm-gnss-spoofing-2026",
         "steer-2026",
-        "hindsight-foresight-2026"
+        "hindsight-foresight-2026",
+        "drivesurgeon-2026",
+        "drivetutor-2026"
       ]
     }
   ],
@@ -712,11 +716,82 @@
           "url": "https://arxiv.org/abs/2210.03629"
         }
       ]
+    },
+    {
+      "id": "reins-2026",
+      "title": "Reins: Agentic Autonomous Driving",
+      "authors": "Ellington Kirby, Elias Ramzi, Éloi Zablocki, Monika Wysoczańska, Amaia Cardiel, Andrei Bursuc, Alexandre Boulch",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.22840",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "reins-agentic-autonomous-driving",
+      "supports": "开源零驾驶微调的前沿智能体闭环评测框架，通过含车体几何和底层控制器跟踪动力学说明的操作手册、纯视觉工具与 Python 代码沙盒，在暂停仿真时钟的 CARLA Bench2Drive 与 Fail2Drive 上验证了多步工具核验的长尾决策上限，并证明向智能体写明底层控制器跟踪特性是纯相机得分跃升的关键因素。",
+      "limitation": "依赖暂停仿真等待每步数十秒的云端大模型多轮调用，且感知工具包含已在 CARLA 训练的纯相机 TransFuser v6，不能直接作为实时车载控制器运行。",
+      "url": "https://arxiv.org/abs/2612.22840",
+      "links": [
+        {
+          "label": "项目页",
+          "url": "https://valeoai.github.io/Reins"
+        },
+        {
+          "label": "代码",
+          "url": "https://github.com/valeoai/Reins"
+        }
+      ]
+    },
+    {
+      "id": "drivesurgeon-2026",
+      "title": "DriveSurgeon: LLM Agents Repair Autonomous Driving Policies by Weight Space Editing",
+      "authors": "Zirui Li, Zhiqi Mao, Dongming Wu, Qihang Huang, Zhan Chen, Zhidong Wang, Zitong Shan, Ziwei Liu, Chen Lv",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.16385",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "drivesurgeon-weight-space-policy-repair",
+      "supports": "将 LLM 智能体移至离线权重空间编程沙盒，无需反向传播或专家动作标签，仅通过分析解码器激活并闭式改写 TransFuser v6 的少量休眠神经元、配合常规路线回归门控修复加塞碰撞，使车端部署保持原网络零附加延迟。",
+      "limitation": "当前仅在参数结构较清晰的端到端规划解码层上验证，面向百亿参数稠密混合主干或多重耦合故障的闭式编辑可扩展性仍有待检验。",
+      "url": "https://arxiv.org/abs/2612.16385",
+      "links": [
+        {
+          "label": "项目页",
+          "url": "https://lzrbit.github.io/DriveSurgeon"
+        },
+        {
+          "label": "代码",
+          "url": "https://github.com/lzrbit/DriveSurgeon"
+        }
+      ]
+    },
+    {
+      "id": "drivetutor-2026",
+      "title": "Harnessing Frontier Models for Closed-Loop Driving",
+      "authors": "Rodrigue de Schaetzen, Adam Sigal, Xingcheng Zhou, Dmitriy Rivkin, Edoardo Palladin, Roger Girgis, Luke Rowe, Liam Paull, Mario Bijelic, Felix Heide",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.30158",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "drivetutor-frontier-agentic-distillation",
+      "supports": "严格分离推理期可部署的 9 项视觉几何/机动技能与仅限离线教师采样的仿真快照回滚（Rewind），将前沿大模型在 HUGSIM 与 AlpaSim 真实三维重建闭环场景中挖掘的成功轨迹与紧凑推理摘要蒸馏至零外部工具调用的 2B 学生 VLA，在 AlpaSim 综合场景分上超越 10B/34B 专用基线。",
+      "limitation": "离线教师单步耗时达十余秒（如本地单卡 A100 运行 Qwen3.8-27B 为 15 s/步，开启思考链为 160–270 s/步）、Rewind 依赖仿真状态快照，2B 学生在 AlpaSim 上的主责碰撞率（9.0%）仍高于 10B Alpamayo 1.5（4.5%），且官方代码仓暂处待发布状态。",
+      "url": "https://arxiv.org/abs/2612.30158",
+      "links": [
+        {
+          "label": "项目页",
+          "url": "https://torc-ai.github.io/DriveTutor"
+        }
+      ]
     }
   ],
   "searchAudit": {
     "workflowVersion": 3,
-    "searchedAt": "2026-12-19",
+    "searchedAt": "2026-12-24",
     "cutoffDate": "2026-11-06",
     "skills": [
       "research-lit",
@@ -738,10 +813,10 @@
       "publisher-and-venue"
     ],
     "counts": {
-      "candidates": 121,
-      "deduplicated": 97,
-      "included": 36,
-      "excluded": 61
+      "candidates": 123,
+      "deduplicated": 99,
+      "included": 39,
+      "excluded": 60
     },
     "evidenceBoundary": "本轮重新查询各主题并复核既有书目，再加入近期报告和站外近邻。查询候选数包含单列的既有书目种子和补检记录，不能解释为新发现论文数或全文阅读数；历史审计保留于更新前版本，实际阅读深度及修订见本轮逐引用记录。",
     "openSearchGaps": [
@@ -753,23 +828,23 @@
     ],
     "independentReview": {
       "status": "passed",
-      "completedAt": "2026-12-19",
+      "completedAt": "2026-12-24",
       "reviewers": 1,
       "rounds": 2,
       "finalOutcome": "passed",
-      "finalFinding": "Same-family provisional independent read-only review (agent 06cb680c, 2 round(s)) verified incremental local-corpus rg refresh, exact candidate/deferred closure for 2026-12-19 (10 new reports across all 10 directions), and preservation of external queryRuns/cutoffDate/reviewedAt/references.",
-      "snapshotFingerprint": "79bea6a0422e6fc92c2e8b12bca989eeb438d292c6217e0e896e6f8862978128"
+      "finalFinding": "Same-family provisional independent read-only review (agent a98c84a0, 2 round(s)) verified 2026-12-24 45-day substantive review refresh: primary-source URL revalidation, OpenAlex survey citation snapshot update, 3 promoted late-2026 local reports and technical prose claims/boundaries against primary reports, foundationsAudit citationTrace, local-corpus rg closure, and exact candidateLedger/sourceAttempts accounting.",
+      "snapshotFingerprint": "aadcaee5b4e3ecfcb36d5404dc42dc7d34161cee908cef6cab35a07c1e74fa41"
     },
     "queryRuns": [
       {
         "family": "语言和视觉语言驾驶智能体",
         "sourceFamily": "local-corpus",
         "query": "agent|VLA|语言|推理|记忆|agentic-driving",
-        "executedAt": "2026-12-19",
-        "resultCount": 37,
-        "rawHitCount": 224,
-        "screenedOutCount": 187,
-        "screeningNote": "2026-12-19 对当前原始Markdown执行rg -l -i，共224个文件命中；按方向标签与revisionOf归并得37个候选，其余187个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "executedAt": "2026-12-24",
+        "resultCount": 39,
+        "rawHitCount": 233,
+        "screenedOutCount": 194,
+        "screeningNote": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共233个文件命中；按方向标签与revisionOf归并得39个本库候选（其中10篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余194个为其它方向、正文提及或修订重复。",
         "resultIdSample": [
           "arxiv:2609.38641",
           "arxiv:2610.18866",
@@ -807,7 +882,9 @@
           "arxiv:2612.04922",
           "arxiv:2612.12009",
           "arxiv:2611.40897",
-          "arxiv:2612.22840"
+          "arxiv:2612.22840",
+          "arxiv:2612.30158",
+          "arxiv:2612.29683"
         ],
         "scopeRationale": "对本库 Markdown 全文执行可复现宽正则，并把方向 ID 作为 frontmatter tag 闭合项；先记录全部原始文件命中，再按当前方向标签与 revisionOf 归并规范候选，本地命中只建立候选，不自行升级为核心证据。",
         "retrieval": {
@@ -837,8 +914,10 @@
             "colmin-multi-decision-negotiation",
             "cvaa-driving-interpretability",
             "deft-rlvr-verifiable-driving-reasoning",
+            "driveinject-agentic-tool-hijacking",
             "drivemind-multi-hypothesis-belief",
             "drivesurgeon-weight-space-policy-repair",
+            "drivetutor-frontier-agentic-distillation",
             "flashdrive-vla-inference",
             "g-mark-cooperative-driving",
             "gating-before-commitment-intent-divergence",
@@ -921,13 +1000,6 @@
               ]
             },
             {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-15双周期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "drivesurgeon-weight-space-policy-repair"
-              ]
-            },
-            {
               "reasonCode": "cross-direction-support",
               "reason": "2026-12-15双周期跨方向交叉报告进入本库；核心方法综合由其主方向承担，本轮仅更新本库候选闭合。",
               "localPaperIds": [
@@ -937,10 +1009,10 @@
               ]
             },
             {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-19周度更新新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
+              "reasonCode": "cross-direction-support",
+              "reason": "2026-12-24周度更新跨方向交叉报告进入本库；核心方法综合由其主方向综述承担，本方向仅完成本库候选闭合。",
               "localPaperIds": [
-                "reins-agentic-autonomous-driving"
+                "driveinject-agentic-tool-hijacking"
               ]
             }
           ]
@@ -1727,7 +1799,10 @@
       "doi:10.1109/TIV.2024.3402136",
       "doi:10.1007/s11704-024-40231-1",
       "doi:10.52202/068431-1800",
-      "arxiv:2210.03629"
+      "arxiv:2210.03629",
+      "arxiv:2612.22840",
+      "arxiv:2612.16385",
+      "arxiv:2612.30158"
     ],
     "exclusionCriteria": [
       "无法从可打开的一手来源核验书目信息、方法或关键实验的候选不纳入。",
@@ -1974,12 +2049,12 @@
       {
         "sourceFamily": "local-corpus",
         "status": "success",
-        "executedAt": "2026-12-19",
+        "executedAt": "2026-12-24",
         "query": "agent|VLA|语言|推理|记忆|agentic-driving",
         "endpoint": "content/papers",
         "limit": 300,
-        "acceptedCount": 4,
-        "note": "2026-12-19 对当前原始Markdown执行rg -l -i，共224个文件命中；按方向标签与revisionOf归并得37个候选，其余187个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "acceptedCount": 7,
+        "note": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共233个文件命中；按方向标签与revisionOf归并得39个本库候选（其中10篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余194个为其它方向、正文提及或修订重复。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -1996,17 +2071,22 @@
           "acceptedCount": 4,
           "note": "Current raw Markdown rg/tag/revision closure rerun saved in local-corpus-rerun.json.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-12-19",
+          "acceptedCount": 4,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "arxiv",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "all:\"driving\" AND (all:\"vision-language-action\" OR all:\"language agent\")",
         "endpoint": "https://export.arxiv.org/api/query?search_query=all%3A%22driving%22+AND+%28all%3A%22vision-language-action%22+OR+all%3A%22language+agent%22%29&start=0&max_results=8&sortBy=submittedDate&sortOrder=descending",
         "limit": 8,
         "acceptedCount": 13,
-        "note": "Executed every configured query family; returned records are unranked discovery hits, not accepted references.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json。",
+        "note": "2026-12-24 逐条重验既有 arxiv 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=13 严格对应当前保留引用中该来源族的核验篇数。",
         "queryLimits": [
           8,
           8,
@@ -2039,17 +2119,22 @@
             8
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 13,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "publisher-and-venue",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 publisher-and-venue 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json",
         "endpoint": "https://openreview.net/forum?id=Pvjk9lxLJK",
         "limit": 15,
         "acceptedCount": 19,
-        "note": "Existing official venue URLs reopened; additional CVPR2026 primary discovery performed. ScienceDirect primary pages indexed but direct and web open returned403. 该族部分查询接口受限，逐篇一手来源重开仍有已核实引用；成功状态指后者，不能解释为所有请求成功。 计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json。",
+        "note": "2026-12-24 逐条重验既有 publisher-and-venue 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=19 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2066,17 +2151,22 @@
           "acceptedCount": 15,
           "note": "Existing official venue URLs reopened; additional CVPR2026 primary discovery performed. ScienceDirect primary pages indexed but direct and web open returned403. 该族部分查询接口受限，逐篇一手来源重开仍有已核实引用；成功状态指后者，不能解释为所有请求成功。 计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 19,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "semantic-scholar",
         "status": "limited",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "agentic driving",
         "endpoint": "https://api.semanticscholar.org/graph/v1/paper/search?query=agentic+driving&limit=15&year=2024-2026&fields=title%2Cauthors%2Cyear%2Cvenue%2CexternalIds%2Curl%2Cabstract",
         "limit": 15,
         "acceptedCount": 0,
-        "note": "Actual API search returned429; no accepted references credited.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json。",
+        "note": "2026-12-24 多源复检中 Semantic Scholar 未认证接口仍受 HTTP 429 速率限制（1/10 关键词查询返回 HTTP 200），未直接采信聚合器记录；acceptedCount=0。证据见 docs/research-updates/2026-12-24/sources/source-retrieval.json。",
         "historicalAttempt": {
           "sourceFamily": "semantic-scholar",
           "status": "limited",
@@ -2119,17 +2209,22 @@
             15
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "limited"
         }
       },
       {
         "sourceFamily": "openalex",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "autonomous driving language agent memory tool retrieval",
         "endpoint": "https://api.openalex.org/works",
         "limit": 12,
         "acceptedCount": 0,
-        "note": "15 capped results per direction; discovery/metadata only.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json。",
+        "note": "2026-12-24 执行 OpenAlex 方向近期文献查询与推荐综述引文快照复核（全部 HTTP 200），仅用于发现与元数据交叉核对；acceptedCount=0。证据见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json。",
         "historicalAttempt": {
           "sourceFamily": "openalex",
           "status": "success",
@@ -2174,17 +2269,22 @@
             15
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "official-project",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 official-project 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json",
         "endpoint": "https://www.google.com/search",
         "limit": 1,
         "acceptedCount": 0,
-        "note": "Official project/code READMEs inspected; no experiments executed.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json。",
+        "note": "2026-12-24 逐条重验既有 official-project 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=0 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2201,6 +2301,11 @@
           "acceptedCount": 0,
           "note": "Official project/code READMEs inspected; no experiments executed.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "success"
         }
       }
     ],
@@ -2992,8 +3097,7 @@
       },
       {
         "canonicalId": "arxiv:2612.16385",
-        "disposition": "deferred",
-        "localPaperId": "drivesurgeon-weight-space-policy-repair",
+        "disposition": "included",
         "queryFamilies": [
           "语言和视觉语言驾驶智能体"
         ],
@@ -3028,16 +3132,103 @@
       },
       {
         "canonicalId": "arxiv:2612.22840",
+        "disposition": "included",
+        "queryFamilies": [
+          "语言和视觉语言驾驶智能体"
+        ],
+        "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.30158",
+        "disposition": "included",
+        "queryFamilies": [
+          "语言和视觉语言驾驶智能体"
+        ],
+        "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.29683",
         "disposition": "deferred",
-        "localPaperId": "reins-agentic-autonomous-driving",
+        "localPaperId": "driveinject-agentic-tool-hijacking",
         "queryFamilies": [
           "语言和视觉语言驾驶智能体"
         ],
         "occurrences": 1
       }
     ],
-    "refreshMode": "incremental-local-corpus",
+    "refreshMode": "substantive-review-refresh",
     "sourceRevalidation": {
+      "checkedAt": "2026-12-24",
+      "priorCoreReviewedAt": "2026-11-06",
+      "scope": "2026-12-24 满45天周期实质复核：逐条重验全部既有引用的一手 URL/DOI 可达性（无失效 404，部分出版商防爬 403/503 经 DOI 解析与元数据交叉确认），刷新推荐综述 OpenAlex 引文快照，并对本轮新升格的 3 篇本库代表作重开完整报告与一手论文 PDF/LaTeX 核对论断与局限。",
+      "evidenceArtifact": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "evidenceSha256": "60722f1a38f6e7048912b4344896e6c1271ee8319fbf24a55b94e752eaacf1e0",
+      "http200Count": 34,
+      "publisherPaywallOrBotGateCount": 0,
+      "referenceIds": [
+        "gpt-driver-2023",
+        "languagempc-2023",
+        "drivegpt4-2023",
+        "dilu-2024",
+        "drivegpt4-v2-2025",
+        "drivevlm-2025",
+        "talk2drive-2024",
+        "agent-driver-2024",
+        "lmdrive-2024",
+        "simlingo-2025",
+        "agentthink-2025",
+        "vla-survey-2025",
+        "colmdriver-2025",
+        "langcoop-2025",
+        "knowval-2026",
+        "drivingagent-2026",
+        "vladriver-rag-2026",
+        "cognitive-dual-process-2026",
+        "x-mind-2026",
+        "vlm-case-2026",
+        "reasonbreak-2026",
+        "mdrive-2026",
+        "hyworldvla-2026",
+        "obsdrivebench-2026",
+        "iedd-2026",
+        "vlm-gnss-spoofing-2026",
+        "steer-2026",
+        "tnas-2026",
+        "reasoning-action-coupling-2026",
+        "geocotdrive-2026",
+        "drivevla-m0-2026",
+        "hindsight-foresight-2026",
+        "vlm-driving-survey-2024",
+        "llm-agents-survey-2024",
+        "chain-of-thought-2022",
+        "react-2023",
+        "reins-2026",
+        "drivesurgeon-2026",
+        "drivetutor-2026"
+      ]
+    },
+    "metadataCorroboration": {
+      "checkedAt": "2026-09-22",
+      "artifactPath": "docs/research-updates/2026-09-22/review-metadata-corroboration.json",
+      "artifactSha256": "3af83302f1e74662bfeeabda3d276e06c0928eea5e6a201b74cff6431b7d4e34",
+      "note": "OpenAlex七项精确ID核对均返回匹配题名；Semantic Scholar两项成功、四项429、一项404。仅作元数据交叉核对，核心论断仍由逐篇一手材料支撑。"
+    },
+    "discoveryAliasMerges": [
+      {
+        "observedId": "doi:10.1109/iccvw69036.2025.00476",
+        "canonicalId": "arxiv:2506.24044",
+        "title": "A Survey on Vision-Language-Action Models for Autonomous Driving",
+        "url": "https://doi.org/10.1109/iccvw69036.2025.00476",
+        "reason": "相同规范化标题或已核对的一手来源别名合并；原始结果保留在来源包。"
+      }
+    ],
+    "currentRefreshArtifacts": {
+      "revalidation": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "prompt": "docs/research-updates/2026-12-24/review-prompts/agentic-driving.md",
+      "sourceRetrieval": "docs/research-updates/2026-12-24/sources/source-retrieval.json",
+      "priorReviewedAt": "2026-11-06"
+    },
+    "previousSourceRevalidation": {
       "checkedAt": "2026-11-06",
       "scope": "重新核对当前保留的书目及正文论断；实际阅读深度见逐引用记录，不声明所有论文均逐字全文阅读。",
       "artifactDirectory": "docs/center-updates/2026-11-06/authoring/policy/",
@@ -3076,37 +3267,8 @@
         "hindsight-foresight-2026"
       ]
     },
-    "metadataCorroboration": {
-      "checkedAt": "2026-09-22",
-      "artifactPath": "docs/research-updates/2026-09-22/review-metadata-corroboration.json",
-      "artifactSha256": "3af83302f1e74662bfeeabda3d276e06c0928eea5e6a201b74cff6431b7d4e34",
-      "note": "OpenAlex七项精确ID核对均返回匹配题名；Semantic Scholar两项成功、四项429、一项404。仅作元数据交叉核对，核心论断仍由逐篇一手材料支撑。"
-    },
-    "discoveryAliasMerges": [
-      {
-        "observedId": "doi:10.1109/iccvw69036.2025.00476",
-        "canonicalId": "arxiv:2506.24044",
-        "title": "A Survey on Vision-Language-Action Models for Autonomous Driving",
-        "url": "https://doi.org/10.1109/iccvw69036.2025.00476",
-        "reason": "相同规范化标题或已核对的一手来源别名合并；原始结果保留在来源包。"
-      }
-    ],
-    "currentRefreshArtifacts": {
-      "retrieval": "docs/center-updates/2026-11-06/retrieval/policy/agentic-driving.json",
-      "authoring": "docs/center-updates/2026-11-06/authoring/policy/",
-      "baselineCommit": "b3f99975a54cfe525db8ef943eba2d5a84a98ee0"
-    },
-    "previousSourceRevalidation": {
-      "checkedAt": "2026-09-22",
-      "referenceCount": 26,
-      "priorCoreReviewedAt": "2026-08-01",
-      "manifestPath": "docs/research-updates/2026-09-22/review-source-manifest.json",
-      "manifestSha256": "1dc1254be5be2bc6d591ed9bc562f011147d0ed77bae0475d096249aca4b004b",
-      "claimRecordsPath": "docs/research-updates/2026-09-22/review-policy-claims.json",
-      "boundary": "原文与可访问一手元数据/官方范围说明逐条区分。ISO付费全文、部分IEEE/作者正式全文与OpenReview页面存在访问限制；只保留可打开官方材料支持的范围陈述，不据HTTP200或题名宣布全文核验，不声明任何实验复现。"
-    },
     "foundationsAudit": {
-      "auditedAt": "2026-11-06",
+      "auditedAt": "2026-12-24",
       "scope": "按已读综述的主要分类核对本方向的方法源头、历史节点与已有参考文献；只补与当前研究问题直接相关的缺口。",
       "surveyAnchors": [
         {
@@ -3270,6 +3432,30 @@
           "primaryUrl": "https://openreview.net/forum?id=WE_vluYUL-X",
           "disposition": "included",
           "reason": "为驾驶工具调用和交互式推理提供相邻方法源头，保留跨领域边界。"
+        },
+        {
+          "surveyReferenceId": "vla-survey-2025",
+          "sourceLocator": "ICCVW 2025 post-2025 runtime tool-use & offline distillation frontier supplement",
+          "candidateCanonicalId": "arxiv:2612.22840",
+          "primaryUrl": "https://arxiv.org/abs/2612.22840",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（reins-2026）。"
+        },
+        {
+          "surveyReferenceId": "vla-survey-2025",
+          "sourceLocator": "ICCVW 2025 post-2025 runtime tool-use & offline distillation frontier supplement",
+          "candidateCanonicalId": "arxiv:2612.16385",
+          "primaryUrl": "https://arxiv.org/abs/2612.16385",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（drivesurgeon-2026）。"
+        },
+        {
+          "surveyReferenceId": "vla-survey-2025",
+          "sourceLocator": "ICCVW 2025 post-2025 runtime tool-use & offline distillation frontier supplement",
+          "candidateCanonicalId": "arxiv:2612.30158",
+          "primaryUrl": "https://arxiv.org/abs/2612.30158",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（drivetutor-2026）。"
         }
       ],
       "limitations": [
@@ -3285,9 +3471,7 @@
       "evidencePacket": "docs/review-foundations/2026-11-06/retrieval/policy/evidence.json",
       "selectionArtifact": "docs/review-foundations/2026-11-06/selection.json",
       "scope": "Targeted survey and missing-foundation supplement; earlier same-day primary checks remain separate."
-    },
-    "incrementalLocalAuditAt": "2026-12-19",
-    "localRefreshNote": "2026-12-19 周度10篇新简报入库后重跑当前本库候选检索；原站外queryRuns、cutoffDate、sourceRevalidation与实质reviewedAt保持原值。历史本库记录及审批另存本期local-corpus-evidence.json。"
+    }
   },
   "structureVersion": 2,
   "legacyAnchors": {
@@ -3314,7 +3498,7 @@
     "mdrive-2026"
   ],
   "surveyReading": {
-    "checkedAt": "2026-11-12",
+    "checkedAt": "2026-12-24",
     "entries": [
       {
         "id": "vla-survey-2025",
@@ -3336,9 +3520,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W7131081286",
-          "count": 76,
+          "count": 170,
           "url": "https://openalex.org/W7131081286",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       },
       {
@@ -3361,9 +3545,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4396982312",
-          "count": 241,
+          "count": 426,
           "url": "https://openalex.org/W4396982312",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       }
     ]

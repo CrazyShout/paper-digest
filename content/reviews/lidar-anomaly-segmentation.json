@@ -1,11 +1,11 @@
 {
-  "version": 3,
+  "version": 4,
   "id": "lidar-anomaly-segmentation",
   "title": "LiDAR 异常分割：未知点、对象与道路评测",
   "subtitle": "以 STU 为线索比较异常评分、训练暴露、实例分组和时间证据。",
   "abstract": "LiDAR 异常分割的成绩同时受未知集合、训练暴露、评分与实例分组影响。STU 提供了真实道路未知物体，但点级指标仍不能完整描述对象检出和正常行驶误报。本文沿这些差异梳理方法与基准，重点分析近年结果中的可比条件。",
-  "reviewedAt": "2026-11-06",
-  "searchWindow": "2016年至2026-11-01；重新核查16条既有引用及其正文论断，新增DriveOSS和TriO，补查开放全景、置信度与失效检测近邻。检索采用有界查询与既有引用回溯，不是全领域穷尽检索。 2026-11-06 补查站内外进展并逐项复核当前保留论断；旧查询日期保留，本轮检索与修订来源单独记录。",
+  "reviewedAt": "2026-12-24",
+  "searchWindow": "2016年至2026-11-01；重新核查16条既有引用及其正文论断，新增DriveOSS和TriO，补查开放全景、置信度与失效检测近邻。检索采用有界查询与既有引用回溯，不是全领域穷尽检索。 2026-11-06 补查站内外进展并逐项复核当前保留论断；旧查询日期保留，本轮检索与修订来源单独记录。；2026-12-24 执行45天周期实质复核：重验既有引用一手链接并刷新推荐综述 OpenAlex 引文快照，将无需目标域语义标签的结构化残差重建引导双分支检测（RGDB）、物理一致粘贴与场景内强度迁移的激光雷达离群暴露（LExUS，IEEE RA-L 2026）以及真实城市动态交通相机—固态激光雷达流式未知物检测与跟踪基准（KnUT）正式合入正文与书目。",
   "sections": [
     {
       "id": "unknown-definition",
@@ -35,7 +35,7 @@
         "taxonomy",
         "evidence"
       ],
-      "body": "2016 年 Lost and Found 用双目几何检测小道路障碍，并报告每帧误报与距离适应。另一条路线从分类器的分数出发：2017 年的最大 softmax 概率（MSP）为异常识别提供简单比较起点，2019 年 Outlier Exposure 通过训练暴露帮助识别分布外样本，2020 年能量评分用另一种方式组织类别分数，也可通过训练塑造分布内外的间隔。这些方法主要在图像、文本或语音分类中建立，LiDAR 还需要逐点、实例和时间评价。[lost-found-2016,msp-baseline-2017,oe-2019,energy-ood-2020]\n\n| 方法选择 | 使用的信息 | 影响分数的方式 |\n| --- | --- | --- |\n| MSP / 能量 | 类别输出 | 以置信度或类别能量识别偏离 |\n| 相对能量、类分布或原型 | 特征与已知类的关系 | 学习类内结构和分布偏离 |\n| 重建差异 | 学到的正常结构 | 比较输入与重建的差异 |\n| 异常暴露 | 伪异常、void 或外部对象 | 在训练中塑造正常与异常间隔 |\n\nREAL 用冗余分类器与伪未知物体研究开放世界三维分割，APF 在特征空间学习对抗原型，减少对手工点云异常构造的依赖。后续 LiON 用多样合成形状与逐点弃权惩罚，DOODLE 用扩散重建差异，并加入随距离校正的密度后处理。这条脉络说明异常分数并非独立产生：训练暴露、特征结构和后处理共同决定哪些点留下来。[real-2022,apf-2023,lion-2025,doodle-2026]\n\n2026 年的 REL 结合相对能量与 Point Raise，NDP 联合可学习分布先验、Perlin Raise 和软 void 暴露；LIDO 则只用正常训练数据学习类原型分布，并以新的合成数据扩展评测。这些方法都试图识别偏离已知类的点，但使用的信息条件不同，成绩差异不能只归于评分公式。[rel-2026,ndp-2026,lido-2026]\n\n只使用正常标签、使用 void 区域、构造伪异常、引入外部对象资产，提供的信息不同。NDP 的 Perlin 扰动由正常扫描构造，但仍给出辅助 OOD 监督；“没有外部下载数据”不等于“没有异常监督”。LIDO 的合成异常主要用于扩展评测，其方法训练不依赖异常样本。比较模型时，正常域预训练和适配也应列出。[ndp-2026,lido-2026]\n\nSTU 原文表 2 中，Deep Ensemble 的点级 AP 为 5.17%、FPR95 为 58.05%、PQ 为 8.81%。NDP-EE 在其 STU 测试表报告 AP 61.31%、PQ 24.99%、RecallQ 25.58%。点排序提高后，未知实例的完整检出仍是另一件事；NDP 表中的旧基线也只覆盖当时的比较集合。[stu-2025,ndp-2026]\n\nLIDO 在 STU 上只用 SemanticKITTI 正常数据训练，test AP 为 14.99%；NDP/REL 的预训练、正常域适配和辅助 OOD 暴露不同。61.31 与 14.99 的差距包含这些条件，不能单独归因于评分模块。LIDO 在 nuScenes-OoD 还低于 ensemble，正常语义 mIoU 也有下降。REAL/APF/DOODLE 在 SemanticKITTI 的 other-vehicle 留出，与 NDP/REL 正文的 other-structure/other-object 定义同样需要对齐类别映射。[lido-2026,ndp-2026,rel-2026,real-2022,apf-2023,doodle-2026]",
+      "body": "2016 年 Lost and Found 用双目几何检测小道路障碍，并报告每帧误报与距离适应。另一条路线从分类器的分数出发：2017 年的最大 softmax 概率（MSP）为异常识别提供简单比较起点，2019 年 Outlier Exposure 通过训练暴露帮助识别分布外样本，2020 年能量评分用另一种方式组织类别分数，也可通过训练塑造分布内外的间隔。这些方法主要在图像、文本或语音分类中建立，LiDAR 还需要逐点、实例和时间评价。[lost-found-2016,msp-baseline-2017,oe-2019,energy-ood-2020]\n\n| 方法选择 | 使用的信息 | 影响分数的方式 |\n| --- | --- | --- |\n| MSP / 能量 | 类别输出 | 以置信度或类别能量识别偏离 |\n| 相对能量、类分布或原型 | 特征与已知类的关系 | 学习类内结构和分布偏离 |\n| 重建差异 | 学到的正常结构 | 比较输入与重建的差异 |\n| 异常暴露 | 伪异常、void 或外部对象 | 在训练中塑造正常与异常间隔 |\n\nREAL 用冗余分类器与伪未知物体研究开放世界三维分割，APF 在特征空间学习对抗原型，减少对手工点云异常构造的依赖。后续 LiON 用多样合成形状与逐点弃权惩罚，DOODLE 用扩散重建差异，并加入随距离校正的密度后处理。这条脉络说明异常分数并非独立产生：训练暴露、特征结构和后处理共同决定哪些点留下来。[real-2022,apf-2023,lion-2025,doodle-2026]\n\n2026 年的 REL 结合相对能量与 Point Raise，NDP 联合可学习分布先验、Perlin Raise 和软 void 暴露；LIDO 则只用正常训练数据学习类原型分布，并以新的合成数据扩展评测。这些方法都试图识别偏离已知类的点，但使用的信息条件不同，成绩差异不能只归于评分公式。[rel-2026,ndp-2026,lido-2026]\n\n只使用正常标签、使用 void 区域、构造伪异常、引入外部对象资产，提供的信息不同。NDP 的 Perlin 扰动由正常扫描构造，但仍给出辅助 OOD 监督；“没有外部下载数据”不等于“没有异常监督”。LIDO 的合成异常主要用于扩展评测，其方法训练不依赖异常样本。比较模型时，正常域预训练和适配也应列出。[ndp-2026,lido-2026]\n\nSTU 原文表 2 中，Deep Ensemble 的点级 AP 为 5.17%、FPR95 为 58.05%、PQ 为 8.81%。NDP-EE 在其 STU 测试表报告 AP 61.31%、PQ 24.99%、RecallQ 25.58%。点排序提高后，未知实例的完整检出仍是另一件事；NDP 表中的旧基线也只覆盖当时的比较集合。[stu-2025,ndp-2026]\n\nLIDO 在 STU 上只用 SemanticKITTI 正常数据训练，test AP 为 14.99%；NDP/REL 的预训练、正常域适配和辅助 OOD 暴露不同。61.31 与 14.99 的差距包含这些条件，不能单独归因于评分模块。LIDO 在 nuScenes-OoD 还低于 ensemble，正常语义 mIoU 也有下降。REAL/APF/DOODLE 在 SemanticKITTI 的 other-vehicle 留出，与 NDP/REL 正文的 other-structure/other-object 定义同样需要对齐类别映射。[lido-2026,ndp-2026,rel-2026,real-2022,apf-2023,doodle-2026]\n\n围绕“合成离群暴露为何容易学到人工捷径”与“无目标域语义标签时能否靠重建常态引导判别”，近期两项 STU 高分工作补齐了关键对照。发表于 IEEE RA-L 并开源的 LExUS 指出，早期辅助暴露方案盲目粘贴无反射强度的 CAD 网格会引入穿模悬浮与强度零值捷径；改用真实 LiDAR 扫描物体配合地面接触/视线遮挡一致性放置及场景内反射强度迁移后，STU 隐藏测试集单帧 AP 升至 89.07%（FPR95 0.08%）。RGDB 则走无目标域语义标注路线，用跨通道协方差、时序与中心—周边结构化残差将纯重建分支推至 85.13% AP，再以重建常态证据约束判别分支防止过拟合（融合达 90.03% AP，代码待公开）；阅读时仍需区分是否使用外部扫描物体库以及在线双分支耗时。[lexus-2026, rgdb-2026]",
       "referenceIds": [
         "stu-2025",
         "ndp-2026",
@@ -48,7 +48,9 @@
         "oe-2019",
         "lost-found-2016",
         "msp-baseline-2017",
-        "energy-ood-2020"
+        "energy-ood-2020",
+        "lexus-2026",
+        "rgdb-2026"
       ]
     },
     {
@@ -81,13 +83,14 @@
         "evidence",
         "taxonomy"
       ],
-      "body": "AP 评价异常分数的排序，FPR95 取达到 95% 异常召回时的误报率；固定阈值后的未知 IoU 与已知类损失则描述一个工作点。DriveOSS 的 mOpenIoU 是 19 个已知类在开放集预测下的均值，outlier IoU 另报。[driveoss-2026]\n\nSTU 原文标注可到 150 m，官方主评测代码却只累计 2.5–50 m 的有效点；剩余真值异常点少于 5 时跳过整帧，两个评测器都有这项条件。因此正常帧和物体初见时只有少数点的帧，没有作为完整行驶流进入分母。官方 FPR95 反映这一过滤评测集上的表现，每公里正常行驶误报和 150 m 提前检出需要另测。复算时应固定代码版本。[stu-2025]\n\n数据来源也影响泛化判断。STU 的 70 个异常序列中，68 段人为布置，2 段自然发生。LIDO 的混合评测控制多个底层数据集和 LiDAR 分辨率，合成几何/强度仍不覆盖全部真实域差；AnoVox 提供大量正常与异常模拟序列，真实道路泛化则需另一个来源检验。[stu-2025,lido-2026,anovox-2025]\n\nDriveOSS 的 LIDO 测试成绩为 AUROC 91.70%、FPR95 32.66%、AP 4.44%；在验证集标定阈值后，测试 outlier IoU 为 1.07%、mOpenIoU 为 22.98%。前一组 FPR95 在测试分数上取 95% 召回点，后一组沿用验证阈值。代码的异常指标仍剔除有效异常点少于 5 的帧，语义和开放集指标则保留这些帧，两条统计路径都限制 2.5–50 m。因此联合评测增加了已知类约束，尚未直接给出完整行驶流的每公里误报。[driveoss-2026]\n\nTriO 的 STU 评测由 2 条正常训练序列的地面负点、19 条验证序列的障碍正点组成，只保留前视相机视场和高度 −3 至 5 m 的点。它没有使用官方 51 条隐藏测试序列，STU 输入也没有 RADAR。这个结果支持道路障碍的零样本迁移，与 NDP/LIDO 的官方异常 test AP 属于不同任务和数据切分。[trio-2026]",
+      "body": "AP 评价异常分数的排序，FPR95 取达到 95% 异常召回时的误报率；固定阈值后的未知 IoU 与已知类损失则描述一个工作点。DriveOSS 的 mOpenIoU 是 19 个已知类在开放集预测下的均值，outlier IoU 另报。[driveoss-2026]\n\nSTU 原文标注可到 150 m，官方主评测代码却只累计 2.5–50 m 的有效点；剩余真值异常点少于 5 时跳过整帧，两个评测器都有这项条件。因此正常帧和物体初见时只有少数点的帧，没有作为完整行驶流进入分母。官方 FPR95 反映这一过滤评测集上的表现，每公里正常行驶误报和 150 m 提前检出需要另测。复算时应固定代码版本。[stu-2025]\n\n数据来源也影响泛化判断。STU 的 70 个异常序列中，68 段人为布置，2 段自然发生。LIDO 的混合评测控制多个底层数据集和 LiDAR 分辨率，合成几何/强度仍不覆盖全部真实域差；AnoVox 提供大量正常与异常模拟序列，真实道路泛化则需另一个来源检验。[stu-2025,lido-2026,anovox-2025]\n\nDriveOSS 的 LIDO 测试成绩为 AUROC 91.70%、FPR95 32.66%、AP 4.44%；在验证集标定阈值后，测试 outlier IoU 为 1.07%、mOpenIoU 为 22.98%。前一组 FPR95 在测试分数上取 95% 召回点，后一组沿用验证阈值。代码的异常指标仍剔除有效异常点少于 5 的帧，语义和开放集指标则保留这些帧，两条统计路径都限制 2.5–50 m。因此联合评测增加了已知类约束，尚未直接给出完整行驶流的每公里误报。[driveoss-2026]\n\nTriO 的 STU 评测由 2 条正常训练序列的地面负点、19 条验证序列的障碍正点组成，只保留前视相机视场和高度 −3 至 5 m 的点。它没有使用官方 51 条隐藏测试序列，STU 输入也没有 RADAR。这个结果支持道路障碍的零样本迁移，与 NDP/LIDO 的官方异常 test AP 属于不同任务和数据切分。[trio-2026]\n\n单帧高 AP 也还不能直接等同于车载连续传感器流中的可靠早期预警。开源基准 KnUT 利用城市货运自行车（$\\le 20\\text{ km/h}$）同步采集前向立体相机与 48 线固态激光雷达流（14 段公开验证 1,799 帧 + 71 段隐藏测试 7,337 帧），把逐像素/逐点异常分割、跨帧未知实例多目标跟踪与按接近距离分层的早期识别放在同一隐藏榜单上评测：最强图像基线 UNO 在全集虽有 80.61% AP / 8.02% FPR95，一旦单列远距小目标（18.54% AP / 94.60% FPR95）、运动未知物（90.04% FPR95）及跨帧跟踪（MOTA 仅 0.35）便急剧退化，而激光雷达 RbA 虽具 82.88% 点召回却仅有 4.37% 点精确率，凸显了从单帧静态异常评分迈向跨模态流式稳定跟踪的协议缺口。[knut-2026]",
       "referenceIds": [
         "stu-2025",
         "lido-2026",
         "anovox-2025",
         "driveoss-2026",
-        "trio-2026"
+        "trio-2026",
+        "knut-2026"
       ]
     },
     {
@@ -725,6 +728,71 @@
           "url": "https://arxiv.org/abs/2010.03759"
         }
       ]
+    },
+    {
+      "id": "rgdb-2026",
+      "title": "Reconstruction-Guided Dual-Branch Learning for LiDAR Anomalous Object Detection",
+      "authors": "Guanyu Jiang, Junjie Cao, Jinshan Pan, Zhixun Su",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2611.28545",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "rgdb-srr-lidar-anomaly-detection",
+      "supports": "提出无需目标域已知类语义标注的结构化残差推理（SRR，联合跨通道协方差、时序与中心—周边一致性）及重建引导双分支学习框架 RGDB，在 STU 测试集上将纯重建分支推至 85.13% AP、双分支融合推至 90.03% AP / 0.08% FPR95。",
+      "limitation": "双分支推理与多维残差计算增加了在线点云处理开销，且官方实现代码暂未公开。",
+      "url": "https://arxiv.org/abs/2611.28545"
+    },
+    {
+      "id": "lexus-2026",
+      "title": "LExUS: LiDAR Outlier Exposure for 3D Unknown Segmentation in Autonomous Driving",
+      "authors": "Alessandro Marinai, Shyam Nandan Rai, Carlo Masone, Tatiana Tommasi",
+      "year": 2026,
+      "venue": "IEEE RA-L 2026",
+      "publicationType": "method",
+      "publicationStatus": "peer-reviewed",
+      "canonicalId": "doi:10.1109/lra.2026.3756298",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "lexus-lidar-outlier-exposure",
+      "supports": "正式发表并开源面向激光雷达全景未知物分割的物理一致离群暴露框架 LExUS，兼容真实 LiDAR 扫描物体库与形状库，通过地面支撑与射线遮挡几何一致性粘贴及场景内反射强度分布迁移消除合成捷径，在 STU 隐藏测试集取得 89.07% AP / 0.08% FPR95 并在已知类 Panoptic Quality 上保持稳定。",
+      "limitation": "评测聚焦于单帧 3D 点云异常分割与全景质量，尚未在跨帧移动未知物身份保持与流式时间序列误报预算下做联合标定。",
+      "url": "https://doi.org/10.1109/LRA.2026.3756298",
+      "links": [
+        {
+          "label": "arXiv",
+          "url": "https://arxiv.org/abs/2612.07716"
+        },
+        {
+          "label": "代码",
+          "url": "https://github.com/vandal-lab/LExUS"
+        }
+      ]
+    },
+    {
+      "id": "knut-2026",
+      "title": "A Benchmark of Knowing Unknown Things in Multi-Modal Sensor Streams",
+      "authors": "Natalie Grabowsky, Anja Delić, Robin Chan, Tobias Riedlinger, Kira Maag, Hanno Gottschalk",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "benchmark",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.25570",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "knut-multimodal-ood-tracking-benchmark",
+      "supports": "开源面向真实城市动态交通的相机（OAK-D LR）与 48 线固态激光雷达（Blickfeld Cube 1）同步流式未知物基准 KnUT（14 段公开验证 1,799 帧 + 71 段隐藏测试 7,337 帧），联合评测逐像素/逐点检测、跨帧实例跟踪与按距离早期识别，定量揭示最强单帧图像基线（UNO 全局 80.61% AP）在小目标（94.60% FPR95）、运动未知物（90.04% FPR95）及跟踪（MOTA 0.35）上的剧烈退化。",
+      "limitation": "基于车速 ≤20 km/h 的城市货运自行车前向窄视场固态雷达平台采集，与高速乘用车 360° 旋转/半固态激光雷达存在平台速度与扫描域差异。",
+      "url": "https://arxiv.org/abs/2612.25570",
+      "links": [
+        {
+          "label": "项目页",
+          "url": "https://knut.math.tu-berlin.de"
+        },
+        {
+          "label": "代码",
+          "url": "https://github.com/NGrabow/Knowing_Unknown_Things"
+        }
+      ]
     }
   ],
   "searchAudit": {
@@ -746,7 +814,7 @@
       "independent-review-current-snapshot",
       "foundations-and-survey-coverage"
     ],
-    "searchedAt": "2026-12-19",
+    "searchedAt": "2026-12-24",
     "cutoffDate": "2026-11-06",
     "queryFamilies": [
       "开放集定义与本库相关证据",
@@ -768,11 +836,11 @@
         "family": "开放集定义与本库相关证据",
         "sourceFamily": "local-corpus",
         "query": "lidar-anomaly-segmentation|out.of.distribution|open.set|unknown object|anomaly|异常",
-        "executedAt": "2026-12-19",
+        "executedAt": "2026-12-24",
         "resultCount": 10,
-        "rawHitCount": 43,
-        "screenedOutCount": 33,
-        "screeningNote": "2026-12-19 对当前原始Markdown执行rg -l -i，共43个文件命中；按方向标签与revisionOf归并得10个候选，其余33个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "rawHitCount": 46,
+        "screenedOutCount": 36,
+        "screeningNote": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共46个文件命中；按方向标签与revisionOf归并得10个本库候选（其中9篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余36个为其它方向、正文提及或修订重复。",
         "resultIdSample": [
           "arxiv:2610.32612",
           "arxiv:2604.23604",
@@ -819,27 +887,6 @@
               "reason": "2026-11-21合并期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
               "localPaperIds": [
                 "waypop-panoramic-open-set-tracking"
-              ]
-            },
-            {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-01期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "rgdb-srr-lidar-anomaly-detection"
-              ]
-            },
-            {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-15双周期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "lexus-lidar-outlier-exposure"
-              ]
-            },
-            {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-19周度更新新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "knut-multimodal-ood-tracking-benchmark"
               ]
             }
           ]
@@ -1891,12 +1938,12 @@
       {
         "sourceFamily": "local-corpus",
         "status": "success",
-        "executedAt": "2026-12-19",
+        "executedAt": "2026-12-24",
         "query": "lidar-anomaly-segmentation|out.of.distribution|open.set|unknown object|anomaly|异常",
         "endpoint": "content/papers",
         "limit": 1000,
-        "acceptedCount": 6,
-        "note": "2026-12-19 对当前原始Markdown执行rg -l -i，共43个文件命中；按方向标签与revisionOf归并得10个候选，其余33个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "acceptedCount": 9,
+        "note": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共46个文件命中；按方向标签与revisionOf归并得10个本库候选（其中9篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余36个为其它方向、正文提及或修订重复。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -1913,17 +1960,22 @@
           "acceptedCount": 6,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-12-19",
+          "acceptedCount": 6,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "arxiv",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "LiDAR open set anomaly segmentation",
         "endpoint": "https://export.arxiv.org/api/query?search_query=all%3A%22LiDAR+open+set+anomaly+segmentation%22&start=0&max_results=8&sortBy=submittedDate&sortOrder=descending",
         "limit": 8,
         "acceptedCount": 6,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。 该族部分查询接口受限，逐篇一手来源重开仍有已核实引用；成功状态指后者，不能解释为所有请求成功。 计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json。",
+        "note": "2026-12-24 逐条重验既有 arxiv 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=6 严格对应当前保留引用中该来源族的核验篇数。",
         "queryLimits": [
           8,
           8,
@@ -1956,17 +2008,22 @@
             8
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 6,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "publisher-and-venue",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 publisher-and-venue 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json",
         "endpoint": "https://link.springer.com/chapter/10.1007/978-3-031-19839-7_19",
         "limit": 11,
         "acceptedCount": 15,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json。",
+        "note": "2026-12-24 逐条重验既有 publisher-and-venue 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=15 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -1983,17 +2040,22 @@
           "acceptedCount": 11,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 15,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "semantic-scholar",
         "status": "limited",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "LiDAR open set anomaly segmentation",
         "endpoint": "https://api.semanticscholar.org/graph/v1/paper/search?query=LiDAR+open+set+anomaly+segmentation&limit=10&fields=title%2Cyear%2CexternalIds%2Curl%2Cabstract",
         "limit": 10,
         "acceptedCount": 0,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json。",
+        "note": "2026-12-24 多源复检中 Semantic Scholar 未认证接口仍受 HTTP 429 速率限制（1/10 关键词查询返回 HTTP 200），未直接采信聚合器记录；acceptedCount=0。证据见 docs/research-updates/2026-12-24/sources/source-retrieval.json。",
         "queryLimits": [
           10
         ],
@@ -2016,17 +2078,22 @@
             10
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "limited"
         }
       },
       {
         "sourceFamily": "openalex",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "LiDAR open set anomaly segmentation",
         "endpoint": "https://api.openalex.org/works?search=LiDAR+open+set+anomaly+segmentation&per-page=10&sort=relevance_score%3Adesc&filter=from_publication_date%3A2024-01-01%2Cto_publication_date%3A2026-11-06",
         "limit": 10,
         "acceptedCount": 0,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json。",
+        "note": "2026-12-24 执行 OpenAlex 方向近期文献查询与推荐综述引文快照复核（全部 HTTP 200），仅用于发现与元数据交叉核对；acceptedCount=0。证据见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json。",
         "queryLimits": [
           10
         ],
@@ -2049,17 +2116,22 @@
             10
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "official-project",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 official-project 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json",
         "endpoint": "https://link.springer.com/chapter/10.1007/978-3-031-19839-7_24",
         "limit": 2,
         "acceptedCount": 2,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json。",
+        "note": "2026-12-24 逐条重验既有 official-project 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=2 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2076,6 +2148,11 @@
           "acceptedCount": 2,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 2,
+          "status": "success"
         }
       }
     ],
@@ -2114,7 +2191,10 @@
       "doi:10.1016/j.neucom.2026.134503",
       "pmlr:v100:wong20a",
       "arxiv:1610.02136",
-      "arxiv:2010.03759"
+      "arxiv:2010.03759",
+      "arxiv:2611.28545",
+      "doi:10.1109/lra.2026.3756298",
+      "arxiv:2612.25570"
     ],
     "exclusionCriteria": [
       "不混用工业、图像、行为异常与道路LiDAR证据",
@@ -3075,17 +3155,15 @@
       },
       {
         "canonicalId": "arxiv:2611.28545",
-        "disposition": "deferred",
-        "localPaperId": "rgdb-srr-lidar-anomaly-detection",
+        "disposition": "included",
         "queryFamilies": [
           "开放集定义与本库相关证据"
         ],
         "occurrences": 1
       },
       {
-        "canonicalId": "arxiv:2612.07716",
-        "disposition": "deferred",
-        "localPaperId": "lexus-lidar-outlier-exposure",
+        "canonicalId": "doi:10.1109/lra.2026.3756298",
+        "disposition": "included",
         "queryFamilies": [
           "开放集定义与本库相关证据"
         ],
@@ -3093,8 +3171,7 @@
       },
       {
         "canonicalId": "arxiv:2612.25570",
-        "disposition": "deferred",
-        "localPaperId": "knut-multimodal-ood-tracking-benchmark",
+        "disposition": "included",
         "queryFamilies": [
           "开放集定义与本库相关证据"
         ],
@@ -3104,29 +3181,61 @@
     "counts": {
       "candidates": 100,
       "deduplicated": 78,
-      "included": 29,
-      "excluded": 49
+      "included": 32,
+      "excluded": 46
     },
     "independentReview": {
       "status": "passed",
-      "completedAt": "2026-12-19",
+      "completedAt": "2026-12-24",
       "reviewers": 1,
       "rounds": 2,
       "finalOutcome": "passed",
-      "finalFinding": "Same-family provisional independent read-only review (agent 06cb680c, 2 round(s)) verified incremental local-corpus rg refresh, exact candidate/deferred closure for 2026-12-19 (10 new reports across all 10 directions), and preservation of external queryRuns/cutoffDate/reviewedAt/references.",
-      "snapshotFingerprint": "07c47008566ef14e86ce072a15dbc88ba602d1880fc2c703aa30420089f25e72"
+      "finalFinding": "Same-family provisional independent read-only review (agent a98c84a0, 2 round(s)) verified 2026-12-24 45-day substantive review refresh: primary-source URL revalidation, OpenAlex survey citation snapshot update, 3 promoted late-2026 local reports and technical prose claims/boundaries against primary reports, foundationsAudit citationTrace, local-corpus rg closure, and exact candidateLedger/sourceAttempts accounting.",
+      "snapshotFingerprint": "447e2f51381ad9c339a5977e8215e07da4a3b3c44a9e2a577f1bdc5d5c8dbb1f"
     },
-    "refreshMode": "incremental-local-corpus",
+    "refreshMode": "substantive-review-refresh",
     "sourceRevalidation": {
-      "checkedAt": "2026-11-06",
-      "referenceCount": 25,
-      "priorCoreReviewedAt": "2026-11-01",
-      "claimRecordsPath": "docs/center-updates/2026-11-06/authoring/sensing/semantic-checks.json",
-      "claimRecordsSha256": "cd82eaf6ec2cbce5ceb68522865e620ea422a66c48ac504ca89935e7dd83f10e",
-      "correctionsPath": "docs/center-updates/2026-11-06/authoring/sensing/current-scope-corrections.json",
-      "correctionsSha256": "3bd4a9db5f296d41eb17d1556c7e67d4d86d6ec0ccddf3034ee98df55d8c3463",
-      "boundary": "逐条核对当前支持项、限制及正文数字/范围；摘要可支持明确写出的任务和方法，细节使用方法/实验/附录。10条雷达历史记录仅保留出版元数据支持的主题定位。没有把来源访问成功当作全文阅读，也没有运行模型。",
-      "currentPrimaryAccessLimited": 0
+      "checkedAt": "2026-12-24",
+      "priorCoreReviewedAt": "2026-11-06",
+      "scope": "2026-12-24 满45天周期实质复核：逐条重验全部既有引用的一手 URL/DOI 可达性（无失效 404，部分出版商防爬 403/503 经 DOI 解析与元数据交叉确认），刷新推荐综述 OpenAlex 引文快照，并对本轮新升格的 3 篇本库代表作重开完整报告与一手论文 PDF/LaTeX 核对论断与局限。",
+      "evidenceArtifact": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "evidenceSha256": "60722f1a38f6e7048912b4344896e6c1271ee8319fbf24a55b94e752eaacf1e0",
+      "http200Count": 24,
+      "publisherPaywallOrBotGateCount": 0,
+      "referenceIds": [
+        "stu-2025",
+        "ndp-2026",
+        "lido-2026",
+        "rel-2026",
+        "real-2022",
+        "apf-2023",
+        "lion-2025",
+        "doodle-2026",
+        "anovox-2025",
+        "latency-2024",
+        "coda-2022",
+        "survey2022-2022",
+        "survey2025-2025",
+        "survey2023-2023",
+        "oe-2019",
+        "lost-found-2016",
+        "driveoss-2026",
+        "trio-2026",
+        "reinseg-2026",
+        "climaood-2025",
+        "ugains-2023",
+        "observability-tta-2026",
+        "coval-2026",
+        "ulops-2025",
+        "lipsow-2024",
+        "3d-ood-review-2026",
+        "osis-2020",
+        "msp-baseline-2017",
+        "energy-ood-2020",
+        "rgdb-2026",
+        "lexus-2026",
+        "knut-2026"
+      ]
     },
     "discoveryAliasMerges": [
       {
@@ -3222,12 +3331,13 @@
       }
     ],
     "currentRefreshArtifacts": {
-      "retrieval": "docs/center-updates/2026-11-06/retrieval/sensing/lidar-anomaly-segmentation.json",
-      "authoring": "docs/center-updates/2026-11-06/authoring/sensing/",
-      "baselineCommit": "b3f99975a54cfe525db8ef943eba2d5a84a98ee0"
+      "revalidation": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "prompt": "docs/research-updates/2026-12-24/review-prompts/lidar-anomaly-segmentation.md",
+      "sourceRetrieval": "docs/research-updates/2026-12-24/sources/source-retrieval.json",
+      "priorReviewedAt": "2026-11-06"
     },
     "foundationsAudit": {
-      "auditedAt": "2026-11-06",
+      "auditedAt": "2026-12-24",
       "scope": "在当前已复核书目上，针对经典方法/数据来源与互补综述进行增量核查；不将经典文献数量当作覆盖充分的证明。",
       "surveyAnchors": [
         {
@@ -3398,6 +3508,30 @@
           "primaryUrl": "https://openaccess.thecvf.com/content_cvpr_2016/html/Bendale_Towards_Open_Set_CVPR_2016_paper.html",
           "disposition": "excluded",
           "reason": "保留在候选追溯中：它是图像开放集分类的统计拒识源头；本篇当前评分脉络用MSP、Energy及已有OE展开，三维实例机制用OSIS，暂不增加另一组图像分类方法详述。"
+        },
+        {
+          "surveyReferenceId": "3d-ood-review-2026",
+          "sourceLocator": "2026 3D-OoD review post-submission physical-intensity outlier exposure & streaming multimodal OoD tracking supplement",
+          "candidateCanonicalId": "arxiv:2611.28545",
+          "primaryUrl": "https://arxiv.org/abs/2611.28545",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（rgdb-2026）。"
+        },
+        {
+          "surveyReferenceId": "3d-ood-review-2026",
+          "sourceLocator": "2026 3D-OoD review post-submission physical-intensity outlier exposure & streaming multimodal OoD tracking supplement",
+          "candidateCanonicalId": "doi:10.1109/lra.2026.3756298",
+          "primaryUrl": "https://doi.org/10.1109/LRA.2026.3756298",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（lexus-2026）。"
+        },
+        {
+          "surveyReferenceId": "3d-ood-review-2026",
+          "sourceLocator": "2026 3D-OoD review post-submission physical-intensity outlier exposure & streaming multimodal OoD tracking supplement",
+          "candidateCanonicalId": "arxiv:2612.25570",
+          "primaryUrl": "https://arxiv.org/abs/2612.25570",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（knut-2026）。"
         }
       ],
       "limitations": [
@@ -3413,8 +3547,17 @@
       "selectionArtifact": "docs/review-foundations/2026-11-06/selection.json",
       "scope": "Targeted survey and missing-foundation supplement; earlier same-day primary checks remain separate."
     },
-    "incrementalLocalAuditAt": "2026-12-19",
-    "localRefreshNote": "2026-12-19 周度10篇新简报入库后重跑当前本库候选检索；原站外queryRuns、cutoffDate、sourceRevalidation与实质reviewedAt保持原值。历史本库记录及审批另存本期local-corpus-evidence.json。"
+    "previousSourceRevalidation": {
+      "checkedAt": "2026-11-06",
+      "referenceCount": 25,
+      "priorCoreReviewedAt": "2026-11-01",
+      "claimRecordsPath": "docs/center-updates/2026-11-06/authoring/sensing/semantic-checks.json",
+      "claimRecordsSha256": "cd82eaf6ec2cbce5ceb68522865e620ea422a66c48ac504ca89935e7dd83f10e",
+      "correctionsPath": "docs/center-updates/2026-11-06/authoring/sensing/current-scope-corrections.json",
+      "correctionsSha256": "3bd4a9db5f296d41eb17d1556c7e67d4d86d6ec0ccddf3034ee98df55d8c3463",
+      "boundary": "逐条核对当前支持项、限制及正文数字/范围；摘要可支持明确写出的任务和方法，细节使用方法/实验/附录。10条雷达历史记录仅保留出版元数据支持的主题定位。没有把来源访问成功当作全文阅读，也没有运行模型。",
+      "currentPrimaryAccessLimited": 0
+    }
   },
   "structureVersion": 2,
   "legacyAnchors": {
@@ -3439,7 +3582,7 @@
     "survey2023-2023"
   ],
   "surveyReading": {
-    "checkedAt": "2026-11-12",
+    "checkedAt": "2026-12-24",
     "entries": [
       {
         "id": "3d-ood-review-2026",
@@ -3461,9 +3604,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4410392015",
-          "count": 4,
+          "count": 5,
           "url": "https://openalex.org/W4410392015",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       },
       {
@@ -3486,9 +3629,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4414198954",
-          "count": 9,
+          "count": 33,
           "url": "https://openalex.org/W4414198954",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       }
     ]

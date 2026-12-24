@@ -1,12 +1,12 @@
 {
-  "version": 3,
+  "version": 4,
   "id": "autonomous-driving-security",
   "title": "自动驾驶安全：攻击入口、传播与恢复",
   "subtitle": "把攻击权限、组件变化和车辆后果联系起来理解研究证据。",
   "abstract": "自动驾驶攻击可以作用于传感器输入、通信、训练数据、计算时限和持久状态。相同的检测退化可能经过不同路径影响车辆，防御也需要处理攻击后的残留状态与恢复。本文按这些路径组织方法，并保留数字、实体传感器和车辆实验各自的条件。",
-  "reviewedAt": "2026-11-06",
+  "reviewedAt": "2026-12-24",
   "lastUpdated": "2026-08-01",
-  "searchWindow": "核心文献检索沿用 2023 至 2026-08-01 的记录；2026-09-22 重新打开既有引用与关键论断的一手来源，复核版本、出版状态及资源，并重跑当前本库候选闭合。9月新论文另见 2026-09-22 简报，本次来源再核不代表重做全领域检索。 2026-11-06 增补站外方法与方法综述，重开既有一手来源并进行章节级核对；未完成全文或版本核验的具体项目保留在本轮复核记录，因此实质复核日期暂沿用上一轮。",
+  "searchWindow": "核心文献检索沿用 2023 至 2026-08-01 的记录；2026-09-22 重新打开既有引用与关键论断的一手来源，复核版本、出版状态及资源，并重跑当前本库候选闭合。9月新论文另见 2026-09-22 简报，本次来源再核不代表重做全领域检索。 2026-11-06 增补站外方法与方法综述，重开既有一手来源并进行章节级核对；未完成全文或版本核验的具体项目保留在本轮复核记录，因此实质复核日期暂沿用上一轮。；2026-12-24 执行45天周期实质复核：重验既有引用一手链接并刷新推荐综述 OpenAlex 引文快照，将躲在良性速率包络内的受控物理定位漂移（StealthDrift）、揭示舒适度受限自博弈默契过拟合的反事实价值对抗训练（CoVa）及工具化驾驶智能体间接提示注入劫持基准（DriveInject）正式合入正文与书目。",
   "sections": [
     {
       "id": "threat-model",
@@ -60,7 +60,7 @@
         "evidence",
         "challenges"
       ],
-      "body": "训练与微调引入了后门路径。车道检测后门、BadVLMDriver 和 BadDreamer 分别研究污染数据或模型后，特定触发怎样改变车道输出、文本动作建议和视频世界模型。协同感知则让其他车辆发送的数据成为入口。这里的先决条件是对数据管线、模型或通信身份的访问，不能由一次输入攻击的权限直接推出。[lane-backdoor-2022, bad-vlm-driver-2024, baddreamer-2026, collaborative-perception-fabrication-2024]\n\n视觉语言与视频模型扩大了可操作的输入空间。ADvLM 和 CAD 研究图像扰动，ReasonBreak 操纵推理文本，STCA 通过帧选择和运动 mask 干扰时序信息。它们的输出可能是回答、动作建议或控制输入，实验到达的层级各不相同。[advlm-2026,cad-vlm-blackbox-2025,reasonbreak-2026,stca-video-attack-2026]\n\n| 工作 | 平台、权限与重复条件 | 结果到达的层级 |\n| --- | --- | --- |\n| V2X data fabrication | 高保真仿真；MCity 部分为 8 场景 × 5 秒 × 10 Hz，共 400 帧录制轨迹注入 | 仿真安全后果及记录上的数据操纵，未执行实时无线闭环 |\n| ADvLM | CARLA 每设置 5 次；PIXLOOP-Hooke beta 底盘在白天单场景直接写入数字相机噪声，10+10 次 | 需要相机输入流写权限的有限执行 |\n| CAD | JetBot/LIMO 人工赛道，补丁约占图像 12%、无扰动约束，每车每路线 3 次 | 小型机器人平台 |\n| BadVLMDriver | 常见物体照片触发 | 文本动作建议，没有车辆执行 |\n\nReasonBreak 又包含两种不同协议。开环采用有限预算 Best-of-N 黑盒查询，测量搜索能发现的操纵；闭环每步只随机采样一次文本腐蚀，观察错误随反馈累积，没有进行攻击搜索。作者称开环是能力上界，但有限采样与达到目标即停止的搜索并未给出数学最坏情况上界。闭环结果支持随机文本错误的传播机制，目标化或自适应攻击的车辆可实现性尚待检验。[reasonbreak-2026]\n\n供应链与 VLA 证据还较零散。后门研究往往假设数据或微调管线可被污染；ReasonBreak、CAD 和 BadDreamer 仍为预印本，BadVLMDriver 为非归档工作坊论文；正式发表的 ADvLM 提供了 VLM 白盒攻击证据，但并未覆盖完整 VLA 控制链。UN Regulation No. 156 给出软件更新治理基线，当前引用中尚无独立量化构建、签名、OTA 与学习模型发布链端到端攻击成功率的完整实证。[lane-backdoor-2022, reasonbreak-2026, cad-vlm-blackbox-2025, baddreamer-2026, bad-vlm-driver-2024, advlm-2026, unece-r156-2021]",
+      "body": "训练与微调引入了后门路径。车道检测后门、BadVLMDriver 和 BadDreamer 分别研究污染数据或模型后，特定触发怎样改变车道输出、文本动作建议和视频世界模型。协同感知则让其他车辆发送的数据成为入口。这里的先决条件是对数据管线、模型或通信身份的访问，不能由一次输入攻击的权限直接推出。[lane-backdoor-2022, bad-vlm-driver-2024, baddreamer-2026, collaborative-perception-fabrication-2024]\n\n视觉语言与视频模型扩大了可操作的输入空间。ADvLM 和 CAD 研究图像扰动，ReasonBreak 操纵推理文本，STCA 通过帧选择和运动 mask 干扰时序信息。它们的输出可能是回答、动作建议或控制输入，实验到达的层级各不相同。[advlm-2026,cad-vlm-blackbox-2025,reasonbreak-2026,stca-video-attack-2026]\n\n| 工作 | 平台、权限与重复条件 | 结果到达的层级 |\n| --- | --- | --- |\n| V2X data fabrication | 高保真仿真；MCity 部分为 8 场景 × 5 秒 × 10 Hz，共 400 帧录制轨迹注入 | 仿真安全后果及记录上的数据操纵，未执行实时无线闭环 |\n| ADvLM | CARLA 每设置 5 次；PIXLOOP-Hooke beta 底盘在白天单场景直接写入数字相机噪声，10+10 次 | 需要相机输入流写权限的有限执行 |\n| CAD | JetBot/LIMO 人工赛道，补丁约占图像 12%、无扰动约束，每车每路线 3 次 | 小型机器人平台 |\n| BadVLMDriver | 常见物体照片触发 | 文本动作建议，没有车辆执行 |\n\nReasonBreak 又包含两种不同协议。开环采用有限预算 Best-of-N 黑盒查询，测量搜索能发现的操纵；闭环每步只随机采样一次文本腐蚀，观察错误随反馈累积，没有进行攻击搜索。作者称开环是能力上界，但有限采样与达到目标即停止的搜索并未给出数学最坏情况上界。闭环结果支持随机文本错误的传播机制，目标化或自适应攻击的车辆可实现性尚待检验。[reasonbreak-2026]\n\n供应链与 VLA 证据还较零散。后门研究往往假设数据或微调管线可被污染；ReasonBreak、CAD 和 BadDreamer 仍为预印本，BadVLMDriver 为非归档工作坊论文；正式发表的 ADvLM 提供了 VLM 白盒攻击证据，但并未覆盖完整 VLA 控制链。UN Regulation No. 156 给出软件更新治理基线，当前引用中尚无独立量化构建、签名、OTA 与学习模型发布链端到端攻击成功率的完整实证。[lane-backdoor-2022, reasonbreak-2026, cad-vlm-blackbox-2025, baddreamer-2026, bad-vlm-driver-2024, advlm-2026, unece-r156-2021]\n\n当语言大模型升级为可直接调用控车与导航 API 的工具化智能体，或强化学习策略在舒适度受限动力学下自博弈时，接口与训练分布层又暴露出两类无需像素扰动的新风险。DriveInject 构建了包含 1,600 对自然伪造路牌与真实险情孪生告警的 5,988 例间接提示注入基准：在相机渲染与带底层 AEB 的 CARLA 闭环中，肉眼正常的伪造路侧提示或污染路线文本在相机通道诱发 15.3%–47.2% 的越权工具调用（109B 模型仍达 33.4% 视觉 ASR），强制查询无险情路线服务反而因权威上下文错觉推高劫持率，且约半数劫持突破 TTC < 1.5 s AEB 转化为高速违停或冲突，自我反思提示防御则将真实险情遵从率腰斩至 10.4%/6.9%。在多车策略训练侧，CoVa 证明乘客舒适度加减速约束会令纯自博弈策略过拟合内部默契（遇常规 IDM 车流主责碰撞率达 34.5%），需借助主车冻结评论家掩蔽压降 $\\Delta V$ 与自适应碰撞预算维持高危但可恢复的对抗分布（压回 9.5%）。[driveinject-2026, cova-2026]",
       "referenceIds": [
         "lane-backdoor-2022",
         "collaborative-perception-fabrication-2024",
@@ -70,7 +70,9 @@
         "unece-r156-2021",
         "reasonbreak-2026",
         "baddreamer-2026",
-        "stca-video-attack-2026"
+        "stca-video-attack-2026",
+        "driveinject-2026",
+        "cova-2026"
       ]
     },
     {
@@ -82,7 +84,7 @@
         "evidence",
         "challenges"
       ],
-      "body": "时限攻击不必改动内容。Denial of Deadline 用网络竞争使云端慢路径错过 250 ms 合并时限；系统只能使用及时到达的较弱结果。GNSS-VLM 则利用视觉、运动与导航行为的一致性检测定位异常。负载与可观测性会影响这些判断，归因需要相应的自然拥塞和正常退化对照。[denial-deadline-2026,gnss-vlm-spoofing-2026,obsdrivebench-2026]\n\nGNSS-VLM 的公共道路部分提供良性仪器日志，欺骗坐标随后离线合成。14% 的选择性调用降低了平均开销，单次推理仍约 0.5 s，且存在慢漂移漏检。Denial of Deadline 在单一边云视频重放架构中，使 99 分位延迟（p99）从 92 ms 增至 2 s，多目标跟踪指标 HOTA 平均下降 7.0；它没有执行轨迹或控制。两者分别支持一致性检测和时限脆弱性的分析。[gnss-vlm-spoofing-2026, denial-deadline-2026]\n\n在线标定将新观测写入后续帧共用的外参。ACA 的同一海报既诱发标定又干扰更新，因此短时输入可以留下较长影响。错误写入与污染寿命成为当前帧检测精度之外的对象；冻结更新能删除入口，却也会失去自然漂移下的自校准收益。[adversarial-calibration-2026]\n\nACA 的证据包括 KITTI/nuScenes 的标定与融合输出、Husky A300 上可打印海报造成的标定偏差，以及 CARLA 接受错误外参后的碰撞。Cross-Modal Phantom 在 400 个 KITTI 场景中进行数据层双模态注入，尚未实现同步物理装置。STCA 在 BDD100K 与 nuScenes 视频上测试离线迁移攻击，攻击者可使用代理模型梯度，目标模型为黑盒。ADV-0 则是 MetaDrive/WOMD 中的联合对抗训练，作者把视觉传感器输入列为后续工作。[adversarial-calibration-2026, cross-modal-phantom-2026, stca-video-attack-2026, adv0-2026]\n\n更新触发与外参估计如果依赖同一组受操纵观察，反复核对残差可能仍然接受错误。后续不同片段的运动和重投影约束能否提供独立检验，同时保留正常校准速度，是这一机制提出的开放问题。[adversarial-calibration-2026,cross-modal-phantom-2026]",
+      "body": "时限攻击不必改动内容。Denial of Deadline 用网络竞争使云端慢路径错过 250 ms 合并时限；系统只能使用及时到达的较弱结果。GNSS-VLM 则利用视觉、运动与导航行为的一致性检测定位异常。负载与可观测性会影响这些判断，归因需要相应的自然拥塞和正常退化对照。[denial-deadline-2026,gnss-vlm-spoofing-2026,obsdrivebench-2026]\n\nGNSS-VLM 的公共道路部分提供良性仪器日志，欺骗坐标随后离线合成。14% 的选择性调用降低了平均开销，单次推理仍约 0.5 s，且存在慢漂移漏检。Denial of Deadline 在单一边云视频重放架构中，使 99 分位延迟（p99）从 92 ms 增至 2 s，多目标跟踪指标 HOTA 平均下降 7.0；它没有执行轨迹或控制。两者分别支持一致性检测和时限脆弱性的分析。[gnss-vlm-spoofing-2026, denial-deadline-2026]\n\n在线标定将新观测写入后续帧共用的外参。ACA 的同一海报既诱发标定又干扰更新，因此短时输入可以留下较长影响。错误写入与污染寿命成为当前帧检测精度之外的对象；冻结更新能删除入口，却也会失去自然漂移下的自校准收益。[adversarial-calibration-2026]\n\nACA 的证据包括 KITTI/nuScenes 的标定与融合输出、Husky A300 上可打印海报造成的标定偏差，以及 CARLA 接受错误外参后的碰撞。Cross-Modal Phantom 在 400 个 KITTI 场景中进行数据层双模态注入，尚未实现同步物理装置。STCA 在 BDD100K 与 nuScenes 视频上测试离线迁移攻击，攻击者可使用代理模型梯度，目标模型为黑盒。ADV-0 则是 MetaDrive/WOMD 中的联合对抗训练，作者把视觉传感器输入列为后续工作。[adversarial-calibration-2026, cross-modal-phantom-2026, stca-video-attack-2026, adv0-2026]\n\n更新触发与外参估计如果依赖同一组受操纵观察，反复核对残差可能仍然接受错误。后续不同片段的运动和重投影约束能否提供独立检验，同时保留正常校准速度，是这一机制提出的开放问题。[adversarial-calibration-2026,cross-modal-phantom-2026]\n\n针对依赖单帧或短窗跳变阈值的一致性检测器，慢速状态累积攻击进一步压缩了固定统计分位数的防御空间。StealthDrift 通过车载动态显示图案将每一帧注入的目标位置偏移速率严格限制在良性路测 95 分位分布包络以内，使基于良性容差标定的时空一致性防御（如 VOGUES、PhyScout、VisionGuard）难以在不拉高正常误报率的前提下单帧报警，而下游多目标跟踪滤波器在数十帧内的连续状态积分仍会把微小偏置放大为跨车道定位错误。[stealthdrift-2026]",
       "referenceIds": [
         "gnss-vlm-spoofing-2026",
         "denial-deadline-2026",
@@ -90,7 +92,8 @@
         "adversarial-calibration-2026",
         "cross-modal-phantom-2026",
         "stca-video-attack-2026",
-        "adv0-2026"
+        "adv0-2026",
+        "stealthdrift-2026"
       ]
     },
     {
@@ -703,11 +706,56 @@
       ],
       "supports": "把LiDAR回波欺骗与机器学习检测器连接起来，针对前方虚假障碍优化注入点，并研究驾驶决策层面的后果。",
       "limitation": "攻击目标与可操纵点受传感器欺骗能力约束；检测器攻击和案例仿真不能直接等同公共道路普遍风险。"
+    },
+    {
+      "id": "stealthdrift-2026",
+      "title": "StealthDrift: Stealthy Physical Mislocation Attack against Vision-based Autonomous Driving Systems",
+      "authors": "Jiarui Li, Joseph Brewington, Qingzhao Zhang, Z. Morley Mao",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.00358",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "stealthdrift-physical-mislocation-attack",
+      "supports": "揭示基于良性路测分位数标定突变容差的时空一致性物理攻击防御盲区：通过车载屏幕按距离分箱动态切换图案，将逐帧位置偏移速率严格约束在良性 95 分位包络内，经多帧跟踪状态积分累积出足以诱发车道侵占或漏刹的横向/纵向定位漂移。",
+      "limitation": "依赖攻击者控制目标车辆外挂显示屏幕并按距离切换图案，在强阳光直射眩光、泥污遮挡或跨多传感器激光雷达几何硬校验下的物理鲁棒性仍受约束。",
+      "url": "https://arxiv.org/abs/2612.00358"
+    },
+    {
+      "id": "cova-2026",
+      "title": "Counterfactual Value-Guided Adversarial Training in Self-Play for Robust Autonomous Driving",
+      "authors": "Daniel Jost, Luca Paparusso, Jörg Wagner, Anna Rothenhäusler, Raghu Rajan, Joschka Bödecker",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.28405",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "cova-counterfactual-adversarial-self-play",
+      "supports": "定量证明乘客舒适度加减速约束会剥夺自博弈策略临场急避险退路，使其面对常规规则 IDM 车流时主责碰撞率升至 34.5%；通过在主策略冻结评论家观测中掩蔽配对对手提取反事实压降 ΔV，结合对手碰撞惩罚与 10% 探测场景碰撞预算，在同仿真步预算下将 IDM 主责碰撞率压至 9.5%。",
+      "limitation": "观测级掩蔽未回滚历史物理轨迹，实验运行于矢量化状态级仿真器 PufferDrive / interPlan 而未闭合原始相机渲染且代码暂未公开。",
+      "url": "https://arxiv.org/abs/2612.28405"
+    },
+    {
+      "id": "driveinject-2026",
+      "title": "When Signs Give the Orders: A Security Analysis of Tool Hijacking by Indirect Prompt Injection in Agentic Autonomous Driving",
+      "authors": "Fozle Rabbi Shafi, Mahdieh Safarzadehvahed, M. Anwar Hossain, Mohammad Zulkernine",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "benchmark",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.29683",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "driveinject-agentic-tool-hijacking",
+      "supports": "构建 5,988 例间接提示注入工具劫持基准（含 1,600 对自然伪造路牌与真实险情孪生告警、2,996 张 CARLA 渲染图及带 AEB 的闭环交通流），测出 8 款 VLM 存在显著控车工具劫持（相机通道 15.3%–47.2%）与佐证信息悖论，且闭环中约半数劫持突破底层 AEB 转化为急停或近距险情，单一自我反思或 LoRA 微调均难兼顾安全与真实告警遵从。",
+      "limitation": "CARLA 闭环评测期间暂停仿真时钟等待推理而未计入实时控制延迟，尚未评估针对防御机制的自适应攻击，且数据集与代码暂未公开。",
+      "url": "https://arxiv.org/abs/2612.29683"
     }
   ],
   "searchAudit": {
     "workflowVersion": 3,
-    "searchedAt": "2026-12-19",
+    "searchedAt": "2026-12-24",
     "cutoffDate": "2026-11-06",
     "skills": [
       "research-lit",
@@ -730,10 +778,10 @@
       "official-project"
     ],
     "counts": {
-      "candidates": 124,
-      "deduplicated": 113,
-      "included": 34,
-      "excluded": 79
+      "candidates": 125,
+      "deduplicated": 114,
+      "included": 37,
+      "excluded": 77
     },
     "candidateLedger": [
       {
@@ -1663,8 +1711,7 @@
       },
       {
         "canonicalId": "arxiv:2612.00358",
-        "disposition": "deferred",
-        "localPaperId": "stealthdrift-physical-mislocation-attack",
+        "disposition": "included",
         "queryFamilies": [
           "本库安全候选宽检索"
         ],
@@ -1672,8 +1719,15 @@
       },
       {
         "canonicalId": "arxiv:2612.28405",
-        "disposition": "deferred",
-        "localPaperId": "cova-counterfactual-adversarial-self-play",
+        "disposition": "included",
+        "queryFamilies": [
+          "本库安全候选宽检索"
+        ],
+        "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.29683",
+        "disposition": "included",
         "queryFamilies": [
           "本库安全候选宽检索"
         ],
@@ -1691,20 +1745,20 @@
     ],
     "independentReview": {
       "status": "passed",
-      "completedAt": "2026-12-19",
+      "completedAt": "2026-12-24",
       "reviewers": 1,
       "rounds": 2,
       "finalOutcome": "passed",
-      "finalFinding": "Same-family provisional independent read-only review (agent 06cb680c, 2 round(s)) verified incremental local-corpus rg refresh, exact candidate/deferred closure for 2026-12-19 (10 new reports across all 10 directions), and preservation of external queryRuns/cutoffDate/reviewedAt/references.",
-      "snapshotFingerprint": "50456be34e727ac29d01d7b5c88ef219d059095f5af066f969312ab519c939c0"
+      "finalFinding": "Same-family provisional independent read-only review (agent a98c84a0, 2 round(s)) verified 2026-12-24 45-day substantive review refresh: primary-source URL revalidation, OpenAlex survey citation snapshot update, 3 promoted late-2026 local reports and technical prose claims/boundaries against primary reports, foundationsAudit citationTrace, local-corpus rg closure, and exact candidateLedger/sourceAttempts accounting.",
+      "snapshotFingerprint": "52c06df8a5aaaf24427e4cd983373e4bd3689cddc347d73e64497fc26d11f845"
     },
     "queryRuns": [
       {
         "family": "本库安全候选宽检索",
         "sourceFamily": "local-corpus",
         "query": "攻击|防御|adversarial|security|backdoor|autonomous-driving-security",
-        "executedAt": "2026-12-19",
-        "resultCount": 37,
+        "executedAt": "2026-12-24",
+        "resultCount": 38,
         "resultIdSample": [
           "arxiv:2610.18866",
           "arxiv:2606.21172",
@@ -1742,7 +1796,8 @@
           "arxiv:2607.23962",
           "arxiv:2607.07196",
           "arxiv:2612.00358",
-          "arxiv:2612.28405"
+          "arxiv:2612.28405",
+          "arxiv:2612.29683"
         ],
         "scopeRationale": "对本库 Markdown 全文执行可复现宽正则，并把方向 ID 作为 frontmatter tag 闭合项；先记录全部原始文件命中，再按当前方向标签与 revisionOf 归并规范候选，本地命中只建立候选，不自行升级为核心证据。",
         "retrieval": {
@@ -1759,9 +1814,9 @@
           "sort": "path-ascending",
           "limit": 200
         },
-        "rawHitCount": 46,
+        "rawHitCount": 47,
         "screenedOutCount": 9,
-        "screeningNote": "2026-12-19 对当前原始Markdown执行rg -l -i，共46个文件命中；按方向标签与revisionOf归并得37个候选，其余9个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "screeningNote": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共47个文件命中；按方向标签与revisionOf归并得38个本库候选（其中12篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余9个为其它方向、正文提及或修订重复。",
         "localCandidateDisposition": {
           "candidateLocalPaperIds": [
             "autoagent0-runtime-recovery",
@@ -1774,6 +1829,7 @@
             "cova-counterfactual-adversarial-self-play",
             "cvaa-driving-interpretability",
             "denial-of-deadline-inference",
+            "driveinject-agentic-tool-hijacking",
             "gating-before-commitment-intent-divergence",
             "illusion-of-depth-stereo-attack",
             "intention-sharing-delay-resilience",
@@ -1845,20 +1901,6 @@
               "reason": "2026-11-21合并期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
               "localPaperIds": [
                 "trpb-transferable-pretend-benign-cooperative-attack"
-              ]
-            },
-            {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-15双周期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "stealthdrift-physical-mislocation-attack"
-              ]
-            },
-            {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-19周度更新新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "cova-counterfactual-adversarial-self-play"
               ]
             }
           ]
@@ -2617,7 +2659,10 @@
       "doi:10.1109/tits.2014.2342271",
       "doi:10.1109/tiv.2024.3484152",
       "doi:10.1109/sp.2010.34",
-      "doi:10.1145/3319535.3339815"
+      "doi:10.1145/3319535.3339815",
+      "arxiv:2612.00358",
+      "arxiv:2612.28405",
+      "arxiv:2612.29683"
     ],
     "exclusionCriteria": [
       "无法从可打开的一手来源核验书目信息、方法或关键实验的候选不纳入。",
@@ -3004,12 +3049,12 @@
       {
         "sourceFamily": "local-corpus",
         "status": "success",
-        "executedAt": "2026-12-19",
+        "executedAt": "2026-12-24",
         "query": "攻击|防御|adversarial|security|backdoor|autonomous-driving-security",
         "endpoint": "content/papers",
         "limit": 200,
-        "acceptedCount": 9,
-        "note": "2026-12-19 对当前原始Markdown执行rg -l -i，共46个文件命中；按方向标签与revisionOf归并得37个候选，其余9个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "acceptedCount": 12,
+        "note": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共47个文件命中；按方向标签与revisionOf归并得38个本库候选（其中12篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余9个为其它方向、正文提及或修订重复。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -3026,17 +3071,22 @@
           "acceptedCount": 9,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-12-19",
+          "acceptedCount": 9,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "arxiv",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "autonomous driving security attacks defense",
         "endpoint": "https://export.arxiv.org/api/query",
         "limit": 12,
         "acceptedCount": 5,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。 该族部分查询接口受限，逐篇一手来源重开仍有已核实引用；成功状态指后者，不能解释为所有请求成功。 计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json。",
+        "note": "2026-12-24 逐条重验既有 arxiv 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=5 严格对应当前保留引用中该来源族的核验篇数。",
         "queryLimits": [
           12,
           12,
@@ -3069,17 +3119,22 @@
             12
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 5,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "publisher-and-venue",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 publisher-and-venue 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json",
         "endpoint": "https://doi.org/10.1109/OJVT.2023.3265363",
         "limit": 15,
         "acceptedCount": 19,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json。",
+        "note": "2026-12-24 逐条重验既有 publisher-and-venue 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=19 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -3096,17 +3151,22 @@
           "acceptedCount": 15,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 19,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "semantic-scholar",
         "status": "limited",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "autonomous driving security attacks defense",
         "endpoint": "https://api.semanticscholar.org/graph/v1/paper/search",
         "limit": 12,
         "acceptedCount": 0,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json。",
+        "note": "2026-12-24 多源复检中 Semantic Scholar 未认证接口仍受 HTTP 429 速率限制（1/10 关键词查询返回 HTTP 200），未直接采信聚合器记录；acceptedCount=0。证据见 docs/research-updates/2026-12-24/sources/source-retrieval.json。",
         "historicalAttempt": {
           "sourceFamily": "semantic-scholar",
           "status": "success",
@@ -3159,17 +3219,22 @@
             12
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "limited"
         }
       },
       {
         "sourceFamily": "openalex",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "autonomous driving security attacks defense",
         "endpoint": "https://api.openalex.org/works",
         "limit": 12,
         "acceptedCount": 0,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json。",
+        "note": "2026-12-24 执行 OpenAlex 方向近期文献查询与推荐综述引文快照复核（全部 HTTP 200），仅用于发现与元数据交叉核对；acceptedCount=0。证据见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json。",
         "historicalAttempt": {
           "sourceFamily": "openalex",
           "status": "success",
@@ -3222,17 +3287,22 @@
             12
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "official-project",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 official-project 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json",
         "endpoint": "https://eur-lex.europa.eu/eli/reg/2021/388/oj/eng/pdf",
         "limit": 1,
         "acceptedCount": 1,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json。",
+        "note": "2026-12-24 逐条重验既有 official-project 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=1 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -3249,13 +3319,23 @@
           "acceptedCount": 1,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 1,
+          "status": "success"
         }
       }
     ],
-    "refreshMode": "incremental-local-corpus",
+    "refreshMode": "substantive-review-refresh",
     "sourceRevalidation": {
-      "checkedAt": "2026-11-06",
-      "scope": "逐项核对当前保留的书目与论断；阅读深度按引用记录，公开范围足以支撑的论断不要求付费标准全文。并非声明所有论文逐字全文阅读。",
+      "checkedAt": "2026-12-24",
+      "priorCoreReviewedAt": "2026-11-06",
+      "scope": "2026-12-24 满45天周期实质复核：逐条重验全部既有引用的一手 URL/DOI 可达性（无失效 404，部分出版商防爬 403/503 经 DOI 解析与元数据交叉确认），刷新推荐综述 OpenAlex 引文快照，并对本轮新升格的 3 篇本库代表作重开完整报告与一手论文 PDF/LaTeX 核对论断与局限。",
+      "evidenceArtifact": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "evidenceSha256": "60722f1a38f6e7048912b4344896e6c1271ee8319fbf24a55b94e752eaacf1e0",
+      "http200Count": 31,
+      "publisherPaywallOrBotGateCount": 2,
       "referenceIds": [
         "cybersecurity-survey-2023",
         "robust-physical-attacks-2018",
@@ -3286,12 +3366,15 @@
         "adversarial-calibration-2026",
         "cross-modal-phantom-2026",
         "stca-video-attack-2026",
-        "adv0-2026"
-      ],
-      "authorEvidence": "docs/center-updates/2026-11-06/authoring/embodied/existing-reference-semantic-revalidation.json",
-      "newReferenceEvidence": "docs/center-updates/2026-11-06/authoring/embodied/new-references.json",
-      "publicScopeClosure": "docs/center-updates/2026-11-06/authoring/embodied/parent-public-scope-closure.json",
-      "independentApproval": "pending"
+        "adv0-2026",
+        "automated-vehicle-cyberattacks-2015",
+        "physical-ads-attacks-survey-2025",
+        "automobile-security-2010",
+        "lidar-adversarial-sensor-2019",
+        "stealthdrift-2026",
+        "cova-2026",
+        "driveinject-2026"
+      ]
     },
     "metadataCorroboration": {
       "checkedAt": "2026-09-22",
@@ -3300,13 +3383,14 @@
       "note": "OpenAlex七项精确ID核对均返回匹配题名；Semantic Scholar两项成功、四项429、一项404。仅作元数据交叉核对，核心论断仍由逐篇一手材料支撑。"
     },
     "currentRefreshArtifacts": {
-      "retrieval": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-security-evidence-packet.json",
-      "authoring": "docs/center-updates/2026-11-06/authoring/embodied/",
-      "baselineCommit": "b3f99975a54cfe525db8ef943eba2d5a84a98ee0"
+      "revalidation": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "prompt": "docs/research-updates/2026-12-24/review-prompts/autonomous-driving-security.md",
+      "sourceRetrieval": "docs/research-updates/2026-12-24/sources/source-retrieval.json",
+      "priorReviewedAt": "2026-11-06"
     },
     "discoveryAliasMerges": [],
     "foundationsAudit": {
-      "auditedAt": "2026-11-06",
+      "auditedAt": "2026-12-24",
       "scope": "检查本方向主要方法分支的经典起点与综述阅读依据；补全已确认的衔接缺口，不宣称穷尽全部历史文献。",
       "surveyAnchors": [
         {
@@ -3432,6 +3516,30 @@
           "primaryUrl": "https://www.usenix.org/conference/usenixsecurity20/presentation/sun",
           "disposition": "existing",
           "reason": "对照已收录的黑盒LiDAR攻击，保留访问假设差异。"
+        },
+        {
+          "surveyReferenceId": "physical-ads-attacks-survey-2025",
+          "sourceLocator": "2025 survey temporal-consistency defense & post-2025 agentic tool-hijacking / self-play robustness supplement",
+          "candidateCanonicalId": "arxiv:2612.00358",
+          "primaryUrl": "https://arxiv.org/abs/2612.00358",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（stealthdrift-2026）。"
+        },
+        {
+          "surveyReferenceId": "physical-ads-attacks-survey-2025",
+          "sourceLocator": "2025 survey temporal-consistency defense & post-2025 agentic tool-hijacking / self-play robustness supplement",
+          "candidateCanonicalId": "arxiv:2612.28405",
+          "primaryUrl": "https://arxiv.org/abs/2612.28405",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（cova-2026）。"
+        },
+        {
+          "surveyReferenceId": "physical-ads-attacks-survey-2025",
+          "sourceLocator": "2025 survey temporal-consistency defense & post-2025 agentic tool-hijacking / self-play robustness supplement",
+          "candidateCanonicalId": "arxiv:2612.29683",
+          "primaryUrl": "https://arxiv.org/abs/2612.29683",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（driveinject-2026）。"
         }
       ],
       "limitations": [
@@ -3447,8 +3555,46 @@
       "selectionArtifact": "docs/review-foundations/2026-11-06/selection.json",
       "scope": "Targeted survey and missing-foundation supplement; earlier same-day primary checks remain separate."
     },
-    "incrementalLocalAuditAt": "2026-12-19",
-    "localRefreshNote": "2026-12-19 周度10篇新简报入库后重跑当前本库候选检索；原站外queryRuns、cutoffDate、sourceRevalidation与实质reviewedAt保持原值。历史本库记录及审批另存本期local-corpus-evidence.json。"
+    "previousSourceRevalidation": {
+      "checkedAt": "2026-11-06",
+      "scope": "逐项核对当前保留的书目与论断；阅读深度按引用记录，公开范围足以支撑的论断不要求付费标准全文。并非声明所有论文逐字全文阅读。",
+      "referenceIds": [
+        "cybersecurity-survey-2023",
+        "robust-physical-attacks-2018",
+        "lidar-blackbox-attack-2020",
+        "gps-fusionripper-2020",
+        "dirty-road-2021",
+        "invisible-camera-lidar-2021",
+        "camera-lidar-frustum-2022",
+        "lane-backdoor-2022",
+        "lidar-removal-2023",
+        "trajectory-prediction-attack-2024",
+        "collaborative-perception-fabrication-2024",
+        "maat-e2e-adversarial-training-2024",
+        "bad-vlm-driver-2024",
+        "advlm-2026",
+        "cad-vlm-blackbox-2025",
+        "unece-r156-2021",
+        "revisiting-attacks-2025",
+        "reasonbreak-2026",
+        "bench2drive-robust-2026",
+        "baddreamer-2026",
+        "ad2-2026",
+        "world-model-admissibility-2026",
+        "trustworthy-vlm-attacks-2025",
+        "gnss-vlm-spoofing-2026",
+        "denial-deadline-2026",
+        "obsdrivebench-2026",
+        "adversarial-calibration-2026",
+        "cross-modal-phantom-2026",
+        "stca-video-attack-2026",
+        "adv0-2026"
+      ],
+      "authorEvidence": "docs/center-updates/2026-11-06/authoring/embodied/existing-reference-semantic-revalidation.json",
+      "newReferenceEvidence": "docs/center-updates/2026-11-06/authoring/embodied/new-references.json",
+      "publicScopeClosure": "docs/center-updates/2026-11-06/authoring/embodied/parent-public-scope-closure.json",
+      "independentApproval": "pending"
+    }
   },
   "structureVersion": 2,
   "legacyAnchors": {
@@ -3473,7 +3619,7 @@
     "trustworthy-vlm-attacks-2025"
   ],
   "surveyReading": {
-    "checkedAt": "2026-11-12",
+    "checkedAt": "2026-12-24",
     "entries": [
       {
         "id": "ai-security-risk-review-2024",
@@ -3490,9 +3636,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4402726006",
-          "count": 26,
+          "count": 35,
           "url": "https://openalex.org/W4402726006",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       },
       {
@@ -3515,9 +3661,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4403600970",
-          "count": 41,
+          "count": 67,
           "url": "https://openalex.org/W4403600970",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       }
     ]

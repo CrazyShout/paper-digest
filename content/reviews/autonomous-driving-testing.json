@@ -1,11 +1,11 @@
 {
-  "version": 3,
+  "version": 4,
   "id": "autonomous-driving-testing",
   "title": "自动驾驶测试：失效搜索、概率评估与回归验证",
   "subtitle": "不同测试目标怎样决定场景采样、判定规则和结果解释。",
   "abstract": "自动驾驶测试包含寻找失效、估计事件发生率和验证软件修复等不同目标。主动搜索与重要性采样都能提高危险场景出现频率，但只有后者显式恢复参考分布下的概率。本文据此组织场景建模、失效诊断、版本比较与仿真迁移研究。",
-  "reviewedAt": "2026-11-06",
-  "searchWindow": "核心文献检索沿用 2023 至 2026-08-01 的记录；2026-09-22 重新打开既有引用与关键论断的一手来源，复核版本、出版状态及资源，并重跑当前本库候选闭合。9月新论文另见 2026-09-22 简报，本次来源再核不代表重做全领域检索。 2026-11-06 增补站外方法与方法综述，重开既有一手来源并进行章节级核对；未完成全文或版本核验的具体项目保留在本轮复核记录，因此实质复核日期暂沿用上一轮。",
+  "reviewedAt": "2026-12-24",
+  "searchWindow": "核心文献检索沿用 2023 至 2026-08-01 的记录；2026-09-22 重新打开既有引用与关键论断的一手来源，复核版本、出版状态及资源，并重跑当前本库候选闭合。9月新论文另见 2026-09-22 简报，本次来源再核不代表重做全领域检索。 2026-11-06 增补站外方法与方法综述，重开既有一手来源并进行章节级核对；未完成全文或版本核验的具体项目保留在本轮复核记录，因此实质复核日期暂沿用上一轮。；2026-12-24 执行45天周期实质复核：重验既有引用一手链接并刷新推荐综述 OpenAlex 引文快照，将可控可避撞 3DGS 高危行人闭环测试与修复（NavHumans）、10 类驾驶 VLA 多基准配对自助法统计审计（GWMDriveVLA）及同退化种子开环—闭环配对相关性与单种子统计功效审计（Measuring the Model, Not the Drive）正式合入正文与书目。",
   "sections": [
     {
       "id": "test-objectives",
@@ -35,7 +35,7 @@
         "taxonomy",
         "challenges"
       ],
-      "body": "Kalra 与 Paddock 从事件基率和统计置信要求出发，说明仅靠自然驾驶里程往往难以高效评价可靠性；所需里程随事件和比较目标改变，并不是统一认证门槛。这个困难促使研究者主动选择更有信息的场景。[driving-to-safety-2016]\n\n场景如何描述是前提。Menzel 等区分功能、逻辑和具体场景：先说“前车切入”这样的情境，再给出车速、间距等参数范围，最后固定一次执行的参数值。Scenic 进一步用概率程序表达场景约束与分布，使生成器能够采样合法组合。其 2019 年论文主要面向静态场景和感知组件，动态行为与整车测试属于后续扩展。CARLA 则提供可控制天气、交通、地图和传感器的执行环境。[scenarios-abstraction-2018, scenic-2019, carla-2017]\n\n场景参数覆盖依赖所选分类与约束。生成大量具体实例，可能仍集中在同一小片参数区域；IEDD 将五个既有来源重组为片段时，独立覆盖也需要沿原始场景去重。传感器是否可观察、输出是否按时到达，则进一步影响场景执行的有效性。[scenario-coverage-2024,iedd-2026,obsdrivebench-2026,denial-deadline-2026]",
+      "body": "Kalra 与 Paddock 从事件基率和统计置信要求出发，说明仅靠自然驾驶里程往往难以高效评价可靠性；所需里程随事件和比较目标改变，并不是统一认证门槛。这个困难促使研究者主动选择更有信息的场景。[driving-to-safety-2016]\n\n场景如何描述是前提。Menzel 等区分功能、逻辑和具体场景：先说“前车切入”这样的情境，再给出车速、间距等参数范围，最后固定一次执行的参数值。Scenic 进一步用概率程序表达场景约束与分布，使生成器能够采样合法组合。其 2019 年论文主要面向静态场景和感知组件，动态行为与整车测试属于后续扩展。CARLA 则提供可控制天气、交通、地图和传感器的执行环境。[scenarios-abstraction-2018, scenic-2019, carla-2017]\n\n场景参数覆盖依赖所选分类与约束。生成大量具体实例，可能仍集中在同一小片参数区域；IEDD 将五个既有来源重组为片段时，独立覆盖也需要沿原始场景去重。传感器是否可观察、输出是否按时到达，则进一步影响场景执行的有效性。[scenario-coverage-2024,iedd-2026,obsdrivebench-2026,denial-deadline-2026]\n\n向三维重建日志注入弱势交通参与者时，视觉融合与物理可解性同样决定测试结论的含金量。NavHumans 将单图重建的可驱动 3DGS 人体配齐亮度直方图和谐化、太阳方向投影阴影以及自车舒适制动运动学可避撞门控后注入 NAVSIM 街景，在 277 个反应式 WorldEngine 闭环场景（5 随机种子）中测出 VADv2、Alpamayo 1.5、DriveVLA-W0 与 AutoVLA 高达 28.88%–58.19% 的行人碰撞率；若省去可避撞运动学门控混入物理必撞样本，后训练极易诱发过度保守，而经门控筛选的合成高危场景则将 VADv2 与 DriveVLA-W0 的行人碰撞率分别削减 75% 与 57%。[navhumans-2026]",
       "referenceIds": [
         "carla-2017",
         "scenario-coverage-2024",
@@ -44,7 +44,8 @@
         "denial-deadline-2026",
         "scenarios-abstraction-2018",
         "scenic-2019",
-        "driving-to-safety-2016"
+        "driving-to-safety-2016",
+        "navhumans-2026"
       ]
     },
     {
@@ -112,7 +113,7 @@
         "challenges",
         "outlook"
       ],
-      "body": "| 工作 | 实际评价对象 | 结果的适用范围 |\n| --- | --- | --- |\n| Pictura | 透视图像输入的合成闭环训练与测试 | 96×54 栅格图及模拟器内布局迁移，真实传感器迁移尚待检验 |\n| Learning from Risk | CARLA/SMARTS 中的长尾场景覆盖 | 结果受所用模拟器及近饱和碰撞覆盖约束 |\n| Digital Siblings | 用跨仿真器一致性预测缩比车数字孪生的失败 | 主要终点仍是仿真代理 |\n| 公共道路换道实验 | 78 次受控换道的现实行为时间线 | 单一路线、协议和有限样本 |\n| 事故重建 | 用真实事故记录约束反事实 | 依赖记录、重建假设及所覆盖 ODD |\n\n这些研究分别提供模拟器扩展、代理预测与现实参照，不能简单排列成一个统一“真实性分数”。[pictura-2026, learning-from-risk-2026, digital-siblings-2024, lane-changing-public-road-2026, waymo-fatal-crash-reconstruction]\n\nSCAPE 将少量目标/代理配对与大量便宜代理样本结合，先校正偏差，再做情景条件预测与共形（conformal）校准。其驾驶配对来自 nuPlan 同一场景的开环代理和闭环目标，属于 Sim2Sim；真实 sim-real 配对来自四足机器人。连续指标的共形区间使用不随场景变化的半宽，提供边际覆盖；情景条件预测不等于条件覆盖保证。道路车辆的现实校准仍待完成。Reality Gap 综述所强调的区分在这里尤其有用：构建过程使用真实信息，与结论得到现实执行支持，并不相同。[scape-2026, reality-gap-survey-2026]\n\n仿真误差可以来自图像、动力学、周车行为、传感器、时序和碰撞判定。生成式世界模型还会将环境响应交给学习系统，视觉连贯并不能单独确保动作后果可靠。现实执行与目标/代理配对的价值，在于检查具体场景和系统下的对应关系。[digital-siblings-2024,world-model-admissibility,reality-gap-survey-2026]\n\n当目标与代理的策略排序冲突，或评价接近决策阈值时，额外执行可能帮助辨认差异。SCAPE 已展示少量目标配对校正便宜代理的路径，按场景分配额外预算则还需要独立的选择与校准方法；主动选择之后能否保留统计覆盖，仍是开放问题。[scape-2026,reality-gap-survey-2026]",
+      "body": "| 工作 | 实际评价对象 | 结果的适用范围 |\n| --- | --- | --- |\n| Pictura | 透视图像输入的合成闭环训练与测试 | 96×54 栅格图及模拟器内布局迁移，真实传感器迁移尚待检验 |\n| Learning from Risk | CARLA/SMARTS 中的长尾场景覆盖 | 结果受所用模拟器及近饱和碰撞覆盖约束 |\n| Digital Siblings | 用跨仿真器一致性预测缩比车数字孪生的失败 | 主要终点仍是仿真代理 |\n| 公共道路换道实验 | 78 次受控换道的现实行为时间线 | 单一路线、协议和有限样本 |\n| 事故重建 | 用真实事故记录约束反事实 | 依赖记录、重建假设及所覆盖 ODD |\n\n这些研究分别提供模拟器扩展、代理预测与现实参照，不能简单排列成一个统一“真实性分数”。[pictura-2026, learning-from-risk-2026, digital-siblings-2024, lane-changing-public-road-2026, waymo-fatal-crash-reconstruction]\n\nSCAPE 将少量目标/代理配对与大量便宜代理样本结合，先校正偏差，再做情景条件预测与共形（conformal）校准。其驾驶配对来自 nuPlan 同一场景的开环代理和闭环目标，属于 Sim2Sim；真实 sim-real 配对来自四足机器人。连续指标的共形区间使用不随场景变化的半宽，提供边际覆盖；情景条件预测不等于条件覆盖保证。道路车辆的现实校准仍待完成。Reality Gap 综述所强调的区分在这里尤其有用：构建过程使用真实信息，与结论得到现实执行支持，并不相同。[scape-2026, reality-gap-survey-2026]\n\n仿真误差可以来自图像、动力学、周车行为、传感器、时序和碰撞判定。生成式世界模型还会将环境响应交给学习系统，视觉连贯并不能单独确保动作后果可靠。现实执行与目标/代理配对的价值，在于检查具体场景和系统下的对应关系。[digital-siblings-2024,world-model-admissibility,reality-gap-survey-2026]\n\n当目标与代理的策略排序冲突，或评价接近决策阈值时，额外执行可能帮助辨认差异。SCAPE 已展示少量目标配对校正便宜代理的路径，按场景分配额外预算则还需要独立的选择与校准方法；主动选择之后能否保留统计覆盖，仍是开放问题。[scape-2026,reality-gap-survey-2026]\n\n近期两项统计审计进一步量化了开环/伪闭环代理指标与单种子闭环分数的推断边界。开源基准 GWMDriveVLA 对 10 类驾驶 VLA 执行 5,000 次日志级配对自助法检验，指出 6 采样真值挑优可虚增 0.90–1.34 PDMS，且干净日志上挤在 90+ 分区间的模型在相机退化与扩展舒适度子项上排名剧烈洗牌。Bagchi 等（Measuring the Model, Not the Drive）则用 `sha256` 锁定逐帧视觉退化随机种子，在 CARLA Bench2Drive Dev10 上严格配对 6,298 次开环重放与 130 次同步闭环运行：DriveMoE 的开环航点偏移虽随退化强度单调递增（均值 0.71→5.24 cm，被常见“最差条件归零”归一化渲染成 86%→0% 的虚假崩溃），却与闭环 Driving Score 变化近乎完全零相关（$r = +0.041, p = 0.660$），只有开环偏移达 0.47–1.22 m 米级量纲的 TCP 才发生闭环实质崩盘；同时路线身份解释了 61% 的闭环方差（交互路线 25381 在比特级完全相同的干净输入下 6 次运行横跨 36–100 分），使单种子评测对 23 分以下的均值跌落缺乏 80% 统计检验力，且最低车速罚分主导的总分还会掩盖亮度退化下车辆碰撞从 2→4→8 翻倍的风险。[gwmdrivevla-2026, measuring-model-not-drive-2026]",
       "referenceIds": [
         "digital-siblings-2024",
         "world-model-admissibility",
@@ -121,7 +122,9 @@
         "lane-changing-public-road-2026",
         "learning-from-risk-2026",
         "reality-gap-survey-2026",
-        "scape-2026"
+        "scape-2026",
+        "gwmdrivevla-2026",
+        "measuring-model-not-drive-2026"
       ]
     }
   ],
@@ -803,11 +806,62 @@
       ],
       "supports": "从事故稀有性和统计置信要求解释为什么仅积累自然驾驶里程不足以高效论证安全，提供加速评估与场景测试的动机。",
       "limitation": "数量结论依赖事件基率、置信条件及比较目标；这里不把报告中的里程数字写成统一认证门槛。"
+    },
+    {
+      "id": "navhumans-2026",
+      "title": "NavHumans: Safety-Critical Pedestrian Scenarios for Post-Training and Closed-Loop Evaluation",
+      "authors": "Mariia Gladkova, Jens Petersen, Shashanka Venkataramanan, Davide Abati, Daniel Cremers, Amirhossein Habibian",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.24126",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "navhumans-pedestrian-closed-loop-testing",
+      "supports": "将单图重建的可驱动 3DGS 行人经光照和谐化、地面投影阴影与自车制动运动学可避撞校验后注入真实重建街景，在 277 个 WorldEngine 反应式闭环场景（5 种子）中暴露四款现代端到端/VLA 模型 28.88%–58.19% 的行人碰撞率，并通过合规高危场景后训练将碰撞率最高削减 75%。",
+      "limitation": "合成行人当前沿预生成运动学可行轨迹行走而未与自车实时双向博弈，且代码与合成场景集暂未公开。",
+      "url": "https://arxiv.org/abs/2612.24126"
+    },
+    {
+      "id": "gwmdrivevla-2026",
+      "title": "GWMDriveVLA: A Comprehensive Benchmark for Driving Vision-Language-Action Models",
+      "authors": "Pinhan Fu, Xianda Guo, Qian Zhou, Ruijie Luo, Jian Liang, Yanlun Peng, Mang Ye",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "benchmark",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2611.40897",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "gwmdrivevla-driving-vla-benchmark",
+      "supports": "开源统一集成 10 类主流驾驶 VLA 与 1 个世界动作模型的多基准训练评测库，通过 5,000 次日志级配对 Bootstrap 置信区间揭示多采样真值挑选虚增、干净 NAVSIM 高分趋同下的相机退化大幅洗牌，以及无约束扩散 GRPO 导致扩展舒适度暴跌的统计规律。",
+      "limitation": "相机退化实验主要在非反应式或开环视角扰动下完成，尚未与真实多传感器物理链路退化完全配对。",
+      "url": "https://arxiv.org/abs/2611.40897",
+      "links": [
+        {
+          "label": "代码",
+          "url": "https://github.com/GWM-Drive-Research/GWMDriveVLA"
+        }
+      ]
+    },
+    {
+      "id": "measuring-model-not-drive-2026",
+      "title": "Measuring the Model, Not the Drive: How Well Do Open-Loop Metrics Predict Closed-Loop Driving Robustness under Visual Degradations?",
+      "authors": "Shayok Bagchi, Abrar Majeedi, Yin Li",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "benchmark",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.29585",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "measuring-model-not-drive-corruption-audit",
+      "supports": "在 CARLA Bench2Drive Dev10 上用 sha256 锁定逐帧视觉退化实现完成 130 次同步闭环与 6,298 次同帧开环严格配对：证明 DriveMoE 的厘米级开环偏移（0.71→5.24 cm）与闭环驾驶分变化近乎零相关（r=+0.041），路线身份占 61% 方差且同干净输入重复运行跨度达 64 分，单种子设计对 <23 分跌落缺乏 80% 统计检验力，同时总分易被最低车速罚分主导而掩盖碰撞翻倍。",
+      "limitation": "实验规模限于 Dev10 路线与两款代表策略（DriveMoE、TCP）的纯相机通道退化，未在全部退化格点执行多种子重复且脚本暂未公开。",
+      "url": "https://arxiv.org/abs/2612.29585"
     }
   ],
   "searchAudit": {
     "workflowVersion": 3,
-    "searchedAt": "2026-12-19",
+    "searchedAt": "2026-12-24",
     "cutoffDate": "2026-11-06",
     "skills": [
       "research-lit",
@@ -830,10 +884,10 @@
       "arxiv"
     ],
     "counts": {
-      "candidates": 206,
-      "deduplicated": 193,
-      "included": 37,
-      "excluded": 156
+      "candidates": 207,
+      "deduplicated": 194,
+      "included": 40,
+      "excluded": 154
     },
     "evidenceBoundary": "本轮重新查询各主题并复核既有书目，再加入近期报告和站外近邻。查询候选数包含单列的既有书目种子和补检记录，不能解释为新发现论文数或全文阅读数；历史审计保留于更新前版本，实际阅读深度及修订见本轮逐引用记录。",
     "openSearchGaps": [
@@ -846,20 +900,20 @@
     ],
     "independentReview": {
       "status": "passed",
-      "completedAt": "2026-12-19",
+      "completedAt": "2026-12-24",
       "reviewers": 1,
       "rounds": 2,
       "finalOutcome": "passed",
-      "finalFinding": "Same-family provisional independent read-only review (agent 06cb680c, 2 round(s)) verified incremental local-corpus rg refresh, exact candidate/deferred closure for 2026-12-19 (10 new reports across all 10 directions), and preservation of external queryRuns/cutoffDate/reviewedAt/references.",
-      "snapshotFingerprint": "15cbde4b417fdbce6256ac7b755c66039edcb6224f74f461f5883c46447fb088"
+      "finalFinding": "Same-family provisional independent read-only review (agent a98c84a0, 2 round(s)) verified 2026-12-24 45-day substantive review refresh: primary-source URL revalidation, OpenAlex survey citation snapshot update, 3 promoted late-2026 local reports and technical prose claims/boundaries against primary reports, foundationsAudit citationTrace, local-corpus rg closure, and exact candidateLedger/sourceAttempts accounting.",
+      "snapshotFingerprint": "ad27ed8a73499c37158ca58ff5041cf2f141d505222aa24320598451241e71cb"
     },
     "queryRuns": [
       {
         "family": "场景式测试与 SOTIF 安全论证",
         "sourceFamily": "local-corpus",
         "query": "测试|场景|testing|scenario|coverage|autonomous-driving-testing",
-        "executedAt": "2026-12-19",
-        "resultCount": 115,
+        "executedAt": "2026-12-24",
+        "resultCount": 116,
         "resultIdSample": [
           "arxiv:2611.37062",
           "arxiv:2605.26113",
@@ -975,7 +1029,8 @@
           "arxiv:2612.28405",
           "arxiv:2612.27831",
           "arxiv:2612.25570",
-          "arxiv:2612.22840"
+          "arxiv:2612.22840",
+          "arxiv:2612.29585"
         ],
         "scopeRationale": "对本库 Markdown 全文执行可复现宽正则，并把方向 ID 作为 frontmatter tag 闭合项；先记录全部原始文件命中，再按当前方向标签与 revisionOf 归并规范候选，本地命中只建立候选，不自行升级为核心证据。",
         "retrieval": {
@@ -993,9 +1048,9 @@
           "limit": 300,
           "limitNote": "The rg file query is not truncated; this declared ceiling covers the complete current corpus matches."
         },
-        "rawHitCount": 254,
-        "screenedOutCount": 139,
-        "screeningNote": "2026-12-19 对当前原始Markdown执行rg -l -i，共254个文件命中；按方向标签与revisionOf归并得115个候选，其余139个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "rawHitCount": 263,
+        "screenedOutCount": 147,
+        "screeningNote": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共263个文件命中；按方向标签与revisionOf归并得116个本库候选（其中17篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余147个为其它方向、正文提及或修订重复。",
         "localCandidateDisposition": {
           "candidateLocalPaperIds": [
             "aether-gaussian-closed-loop-testbed",
@@ -1050,6 +1105,7 @@
             "m4world-multimodal-driving-world",
             "maat-e2e-adversarial-training",
             "mdrive-closed-loop-cooperative-driving",
+            "measuring-model-not-drive-corruption-audit",
             "metric-validity-driving-execution",
             "molarx-vlm-domain-shift-repair",
             "morph-u-resilient-v2x-planning",
@@ -1246,7 +1302,6 @@
               "reasonCode": "direct-scope-deferred",
               "reason": "2026-12-15双周期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
               "localPaperIds": [
-                "gwmdrivevla-driving-vla-benchmark",
                 "plan-conditioned-agent-responses"
               ]
             },
@@ -1257,13 +1312,6 @@
                 "drivesurgeon-weight-space-policy-repair",
                 "radgb-joint-radar-rgb-generation",
                 "stealthdrift-physical-mislocation-attack"
-              ]
-            },
-            {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-19周度更新新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "navhumans-pedestrian-closed-loop-testing"
               ]
             },
             {
@@ -2260,7 +2308,10 @@
       "arxiv:2608.19425",
       "doi:10.1109/ivs.2018.8500406",
       "doi:10.1145/3314221.3314633",
-      "doi:10.1016/j.tra.2016.09.010"
+      "doi:10.1016/j.tra.2016.09.010",
+      "arxiv:2612.24126",
+      "arxiv:2611.40897",
+      "arxiv:2612.29585"
     ],
     "exclusionCriteria": [
       "无法从可打开的一手来源核验书目信息、方法或关键实验的候选不纳入。",
@@ -2675,12 +2726,12 @@
       {
         "sourceFamily": "local-corpus",
         "status": "success",
-        "executedAt": "2026-12-19",
+        "executedAt": "2026-12-24",
         "query": "测试|场景|testing|scenario|coverage|autonomous-driving-testing",
         "endpoint": "content/papers",
         "limit": 300,
-        "acceptedCount": 10,
-        "note": "2026-12-19 对当前原始Markdown执行rg -l -i，共254个文件命中；按方向标签与revisionOf归并得115个候选，其余139个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "acceptedCount": 13,
+        "note": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共263个文件命中；按方向标签与revisionOf归并得116个本库候选（其中17篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余147个为其它方向、正文提及或修订重复。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2697,17 +2748,22 @@
           "acceptedCount": 10,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-12-19",
+          "acceptedCount": 10,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "arxiv",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "scenario testing automated driving SOTIF",
         "endpoint": "https://export.arxiv.org/api/query",
         "limit": 12,
         "acceptedCount": 4,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。 该族部分查询接口受限，逐篇一手来源重开仍有已核实引用；成功状态指后者，不能解释为所有请求成功。 计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json。",
+        "note": "2026-12-24 逐条重验既有 arxiv 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=4 严格对应当前保留引用中该来源族的核验篇数。",
         "queryLimits": [
           12,
           12,
@@ -2740,17 +2796,22 @@
             12
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 4,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "publisher-and-venue",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 publisher-and-venue 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json",
         "endpoint": "https://doi.org/10.1145/3579642",
         "limit": 17,
         "acceptedCount": 20,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json。",
+        "note": "2026-12-24 逐条重验既有 publisher-and-venue 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=20 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2767,17 +2828,22 @@
           "acceptedCount": 17,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 20,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "semantic-scholar",
         "status": "limited",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "scenario testing automated driving SOTIF",
         "endpoint": "https://api.semanticscholar.org/graph/v1/paper/search",
         "limit": 12,
         "acceptedCount": 0,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json。",
+        "note": "2026-12-24 多源复检中 Semantic Scholar 未认证接口仍受 HTTP 429 速率限制（1/10 关键词查询返回 HTTP 200），未直接采信聚合器记录；acceptedCount=0。证据见 docs/research-updates/2026-12-24/sources/source-retrieval.json。",
         "historicalAttempt": {
           "sourceFamily": "semantic-scholar",
           "status": "success",
@@ -2830,17 +2896,22 @@
             12
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "limited"
         }
       },
       {
         "sourceFamily": "openalex",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "scenario testing automated driving SOTIF",
         "endpoint": "https://api.openalex.org/works",
         "limit": 12,
         "acceptedCount": 0,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json。",
+        "note": "2026-12-24 执行 OpenAlex 方向近期文献查询与推荐综述引文快照复核（全部 HTTP 200），仅用于发现与元数据交叉核对；acceptedCount=0。证据见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json。",
         "historicalAttempt": {
           "sourceFamily": "openalex",
           "status": "success",
@@ -2893,17 +2964,22 @@
             12
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "official-project",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 official-project 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json",
         "endpoint": "https://www.iso.org/standard/77490.html",
         "limit": 3,
         "acceptedCount": 3,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json。",
+        "note": "2026-12-24 逐条重验既有 official-project 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=3 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2920,6 +2996,11 @@
           "acceptedCount": 3,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 3,
+          "status": "success"
         }
       }
     ],
@@ -4494,8 +4575,7 @@
       },
       {
         "canonicalId": "arxiv:2611.40897",
-        "disposition": "deferred",
-        "localPaperId": "gwmdrivevla-driving-vla-benchmark",
+        "disposition": "included",
         "queryFamilies": [
           "场景式测试与 SOTIF 安全论证"
         ],
@@ -4539,8 +4619,7 @@
       },
       {
         "canonicalId": "arxiv:2612.24126",
-        "disposition": "deferred",
-        "localPaperId": "navhumans-pedestrian-closed-loop-testing",
+        "disposition": "included",
         "queryFamilies": [
           "场景式测试与 SOTIF 安全论证"
         ],
@@ -4581,12 +4660,25 @@
           "场景式测试与 SOTIF 安全论证"
         ],
         "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.29585",
+        "disposition": "included",
+        "queryFamilies": [
+          "场景式测试与 SOTIF 安全论证"
+        ],
+        "occurrences": 1
       }
     ],
-    "refreshMode": "incremental-local-corpus",
+    "refreshMode": "substantive-review-refresh",
     "sourceRevalidation": {
-      "checkedAt": "2026-11-06",
-      "scope": "逐项核对当前保留的书目与论断；阅读深度按引用记录，公开范围足以支撑的论断不要求付费标准全文。并非声明所有论文逐字全文阅读。",
+      "checkedAt": "2026-12-24",
+      "priorCoreReviewedAt": "2026-11-06",
+      "scope": "2026-12-24 满45天周期实质复核：逐条重验全部既有引用的一手 URL/DOI 可达性（无失效 404，部分出版商防爬 403/503 经 DOI 解析与元数据交叉确认），刷新推荐综述 OpenAlex 引文快照，并对本轮新升格的 3 篇本库代表作重开完整报告与一手论文 PDF/LaTeX 核对论断与局限。",
+      "evidenceArtifact": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "evidenceSha256": "60722f1a38f6e7048912b4344896e6c1271ee8319fbf24a55b94e752eaacf1e0",
+      "http200Count": 28,
+      "publisherPaywallOrBotGateCount": 5,
       "referenceIds": [
         "iso-sotif-2022",
         "iso-scenario-testing-2022",
@@ -4621,12 +4713,14 @@
         "bug2scenario-2026",
         "failure-boundary-profiles-2026",
         "reality-gap-survey-2026",
-        "scape-2026"
-      ],
-      "authorEvidence": "docs/center-updates/2026-11-06/authoring/embodied/existing-reference-semantic-revalidation.json",
-      "newReferenceEvidence": "docs/center-updates/2026-11-06/authoring/embodied/new-references.json",
-      "publicScopeClosure": "docs/center-updates/2026-11-06/authoring/embodied/parent-public-scope-closure.json",
-      "independentApproval": "pending"
+        "scape-2026",
+        "scenarios-abstraction-2018",
+        "scenic-2019",
+        "driving-to-safety-2016",
+        "navhumans-2026",
+        "gwmdrivevla-2026",
+        "measuring-model-not-drive-2026"
+      ]
     },
     "metadataCorroboration": {
       "checkedAt": "2026-09-22",
@@ -4635,9 +4729,10 @@
       "note": "OpenAlex七项精确ID核对均返回匹配题名；Semantic Scholar两项成功、四项429、一项404。仅作元数据交叉核对，核心论断仍由逐篇一手材料支撑。"
     },
     "currentRefreshArtifacts": {
-      "retrieval": "docs/center-updates/2026-11-06/retrieval/embodied/autonomous-driving-testing-evidence-packet.json",
-      "authoring": "docs/center-updates/2026-11-06/authoring/embodied/",
-      "baselineCommit": "b3f99975a54cfe525db8ef943eba2d5a84a98ee0"
+      "revalidation": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "prompt": "docs/research-updates/2026-12-24/review-prompts/autonomous-driving-testing.md",
+      "sourceRetrieval": "docs/research-updates/2026-12-24/sources/source-retrieval.json",
+      "priorReviewedAt": "2026-11-06"
     },
     "discoveryAliasMerges": [
       {
@@ -4649,7 +4744,7 @@
       }
     ],
     "foundationsAudit": {
-      "auditedAt": "2026-11-06",
+      "auditedAt": "2026-12-24",
       "scope": "检查本方向主要方法分支的经典起点与综述阅读依据；补全已确认的衔接缺口，不宣称穷尽全部历史文献。",
       "surveyAnchors": [
         {
@@ -4776,6 +4871,30 @@
           "primaryUrl": "https://doi.org/10.1016/j.tra.2016.09.010",
           "disposition": "included",
           "reason": "自然驾驶里程的统计限制是场景式验证的重要动机。"
+        },
+        {
+          "surveyReferenceId": "reality-gap-survey-2026",
+          "sourceLocator": "2026 reality-gap survey open-loop/closed-loop proxy correlation & statistical power post-v1 supplement",
+          "candidateCanonicalId": "arxiv:2612.24126",
+          "primaryUrl": "https://arxiv.org/abs/2612.24126",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（navhumans-2026）。"
+        },
+        {
+          "surveyReferenceId": "reality-gap-survey-2026",
+          "sourceLocator": "2026 reality-gap survey open-loop/closed-loop proxy correlation & statistical power post-v1 supplement",
+          "candidateCanonicalId": "arxiv:2611.40897",
+          "primaryUrl": "https://arxiv.org/abs/2611.40897",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（gwmdrivevla-2026）。"
+        },
+        {
+          "surveyReferenceId": "reality-gap-survey-2026",
+          "sourceLocator": "2026 reality-gap survey open-loop/closed-loop proxy correlation & statistical power post-v1 supplement",
+          "candidateCanonicalId": "arxiv:2612.29585",
+          "primaryUrl": "https://arxiv.org/abs/2612.29585",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（measuring-model-not-drive-2026）。"
         }
       ],
       "limitations": [
@@ -4791,8 +4910,50 @@
       "selectionArtifact": "docs/review-foundations/2026-11-06/selection.json",
       "scope": "Targeted survey and missing-foundation supplement; earlier same-day primary checks remain separate."
     },
-    "incrementalLocalAuditAt": "2026-12-19",
-    "localRefreshNote": "2026-12-19 周度10篇新简报入库后重跑当前本库候选检索；原站外queryRuns、cutoffDate、sourceRevalidation与实质reviewedAt保持原值。历史本库记录及审批另存本期local-corpus-evidence.json。"
+    "previousSourceRevalidation": {
+      "checkedAt": "2026-11-06",
+      "scope": "逐项核对当前保留的书目与论断；阅读深度按引用记录，公开范围足以支撑的论断不要求付费标准全文。并非声明所有论文逐字全文阅读。",
+      "referenceIds": [
+        "iso-sotif-2022",
+        "iso-scenario-testing-2022",
+        "ul-4600-ed3",
+        "testing-survey-2023",
+        "scenario-testing-considerations-2020",
+        "carla-2017",
+        "adaptive-stress-testing-2018",
+        "accelerated-evaluation-2017",
+        "nade-2021",
+        "safe-sim-2024",
+        "drivefuzz-2022",
+        "advsim-2021",
+        "bench2drive-2024",
+        "cars-responsibility",
+        "bench2drive-robust",
+        "commercial-av-failure",
+        "riskflow",
+        "digital-siblings-2024",
+        "criticality-metrics-2022",
+        "scenario-coverage-2024",
+        "real-world-perturbation",
+        "world-model-admissibility",
+        "waymo-fatal-crash-reconstruction",
+        "rl-fuzzing-2026",
+        "pictura-2026",
+        "iedd-2026",
+        "obsdrivebench-2026",
+        "denial-deadline-2026",
+        "lane-changing-public-road-2026",
+        "learning-from-risk-2026",
+        "bug2scenario-2026",
+        "failure-boundary-profiles-2026",
+        "reality-gap-survey-2026",
+        "scape-2026"
+      ],
+      "authorEvidence": "docs/center-updates/2026-11-06/authoring/embodied/existing-reference-semantic-revalidation.json",
+      "newReferenceEvidence": "docs/center-updates/2026-11-06/authoring/embodied/new-references.json",
+      "publicScopeClosure": "docs/center-updates/2026-11-06/authoring/embodied/parent-public-scope-closure.json",
+      "independentApproval": "pending"
+    }
   },
   "lastUpdated": "2026-08-01",
   "structureVersion": 2,
@@ -4818,7 +4979,7 @@
     "criticality-metrics-2022"
   ],
   "surveyReading": {
-    "checkedAt": "2026-11-12",
+    "checkedAt": "2026-12-24",
     "entries": [
       {
         "id": "reality-gap-survey-2026",
@@ -4835,9 +4996,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W7224946855",
-          "count": 0,
+          "count": 2,
           "url": "https://openalex.org/W7224946855",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       },
       {
@@ -4860,9 +5021,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4392523567",
-          "count": 95,
+          "count": 148,
           "url": "https://openalex.org/W4392523567",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       }
     ]

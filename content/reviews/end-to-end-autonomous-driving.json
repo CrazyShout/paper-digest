@@ -1,11 +1,11 @@
 {
-  "version": 3,
+  "version": 4,
   "id": "end-to-end-autonomous-driving",
   "title": "端到端驾驶：场景表示、轨迹生成与闭环学习",
   "subtitle": "生成什么动作、怎样选择，以及训练状态怎样影响实际驾驶。",
   "abstract": "端到端驾驶把观察与行动连接到共同的学习目标，内部可以保留感知、地图与预测结构。当前方法在场景表示、轨迹候选、评分和训练分布上采用不同设计；这些差异决定了系统怎样处理多种可行动作与执行后的状态偏移。",
-  "reviewedAt": "2026-11-06",
-  "searchWindow": "基础文献与近年方法并列比较；2026-11-06 重新打开既有引用的一手正文并核对当前论断，补读近期本库与外部近邻。查询执行、受限来源与候选去向见检索审计；本次阅读为论断级复核，不表示逐篇复现实验。",
+  "reviewedAt": "2026-12-24",
+  "searchWindow": "基础文献与近年方法并列比较；2026-11-06 重新打开既有引用的一手正文并核对当前论断，补读近期本库与外部近邻。查询执行、受限来源与候选去向见检索审计；本次阅读为论断级复核，不表示逐篇复现实验。；2026-12-24 执行45天周期实质复核：重验既有引用一手链接并刷新推荐综述 OpenAlex 引文快照，将单次自回归内粗到精轨迹自修正（Coarse-to-Refine）、异步神经渲染在线闭环免似然奖励修正自蒸馏（R-CSD）及冻结前序停止梯度的非对称衔接感知扩散强化学习（ReTranDrive）正式合入正文与书目。",
   "sections": [
     {
       "id": "learning-actions",
@@ -53,7 +53,7 @@
         "evidence",
         "challenges"
       ],
-      "body": "一组相近观察可能对应多种合理行动，回归平均航点可能抹平这些模式。Hidden Biases 分析了航点平均与目标点跟随对 CARLA 成绩的影响；VADv2 用轨迹词表表达动作分布，GenAD 学习结构潜变量，扩散与流模型则通过生成过程保留多个候选。[hidden-biases-2023,vadv2,genad-2024]\n\n| 方法环节 | 代表操作 | 直接影响 | 未由该环节单独解决的问题 |\n| --- | --- | --- | --- |\n| 候选表示 | 轨迹词表、结构潜变量 | 能表达哪些行动 | 当前场景下哪条最合适 |\n| 候选生成 | 锚点去噪、约束流、训练期漂移 | 覆盖范围与生成成本 | 候选质量的识别 |\n| 候选评分 | 共享记忆读取、长期质量判别 | 最终选择与评分成本 | 好轨迹未进入候选池 |\n\nDiffusionDrive 用锚点与截断去噪生成轨迹，GuideFlow 在生成中加入显式约束，DriftingPlanner 把漂移迭代移到训练阶段以支持单步解码。DriftingPlanner 的单查询配对平均会抵消部分偏移，保留配对候选交给评分器则是另一种设置。RFWorld 让候选共用记忆，RAD-2 将生成器和长期质量判别器分开，计算成本因而由候选数量、生成和评分共同决定。[diffusiondrive-2025,guideflow-2026,driftingplanner-2026,rfworld-2026,rad2-2026]\n\n候选很多不代表选项足够好。它们可能集中在同一种行为，也可能包含合适轨迹却被评分器排在后面。用知道结果的理想选择器选出最佳候选，再与实际评分器的选择比较，可以分辨“没有生成”与“没有选中”。生成模型和共享记忆评分的分离，让这种诊断更容易进行。[driftingplanner-2026, rfworld-2026, diffusiondrive-2025]\n\nRFWorld 在相同 1,024 个候选、RTX 3090 的对照下，将重训 WoTE 的延迟从 49.2 ms 降至 37.5 ms。这个结果对应具体的生成与评分实现，复杂度式中的重复因子不能直接解释为同等加速倍数。[rfworld-2026]",
+      "body": "一组相近观察可能对应多种合理行动，回归平均航点可能抹平这些模式。Hidden Biases 分析了航点平均与目标点跟随对 CARLA 成绩的影响；VADv2 用轨迹词表表达动作分布，GenAD 学习结构潜变量，扩散与流模型则通过生成过程保留多个候选。[hidden-biases-2023,vadv2,genad-2024]\n\n| 方法环节 | 代表操作 | 直接影响 | 未由该环节单独解决的问题 |\n| --- | --- | --- | --- |\n| 候选表示 | 轨迹词表、结构潜变量 | 能表达哪些行动 | 当前场景下哪条最合适 |\n| 候选生成 | 锚点去噪、约束流、训练期漂移 | 覆盖范围与生成成本 | 候选质量的识别 |\n| 候选评分 | 共享记忆读取、长期质量判别 | 最终选择与评分成本 | 好轨迹未进入候选池 |\n\nDiffusionDrive 用锚点与截断去噪生成轨迹，GuideFlow 在生成中加入显式约束，DriftingPlanner 把漂移迭代移到训练阶段以支持单步解码。DriftingPlanner 的单查询配对平均会抵消部分偏移，保留配对候选交给评分器则是另一种设置。RFWorld 让候选共用记忆，RAD-2 将生成器和长期质量判别器分开，计算成本因而由候选数量、生成和评分共同决定。[diffusiondrive-2025,guideflow-2026,driftingplanner-2026,rfworld-2026,rad2-2026]\n\n候选很多不代表选项足够好。它们可能集中在同一种行为，也可能包含合适轨迹却被评分器排在后面。用知道结果的理想选择器选出最佳候选，再与实际评分器的选择比较，可以分辨“没有生成”与“没有选中”。生成模型和共享记忆评分的分离，让这种诊断更容易进行。[driftingplanner-2026, rfworld-2026, diffusiondrive-2025]\n\nRFWorld 在相同 1,024 个候选、RTX 3090 的对照下，将重训 WoTE 的延迟从 49.2 ms 降至 37.5 ms。这个结果对应具体的生成与评分实现，复杂度式中的重复因子不能直接解释为同等加速倍数。[rfworld-2026]\n\n在自回归驾驶 VLA 内部，生成与修正的先后顺序以及训练阶段同样决定语言推理何时真正起效。Coarse-to-Refine 将常规“先输出长段场景描述、再解码轨迹”改为单次自回归内的“粗轨迹→针对性精修推理→精修轨迹”，并用等长空白暂停 token 对照清晰拆解了两阶段因果机制：在模仿微调（SFT）阶段，删去推理或代以空白暂停 token 与显式精修推理得分持平（约 88.3–88.7 EPDMS†），说明模仿期收益主要来自“先出粗轨迹草稿再修订”的自回归结构本身；但一旦进入可验证奖励强化学习（RLVR）阶段，空白暂停 token 对照便坍缩为无限重复输出暂停符，唯有锚定粗轨迹的显式语义精修推理（经逐层激活归零干预验证因果依赖）才能支撑策略持续提升至 92.1 PDMS / 90.4 EPDMS†。[coarse-to-refine-2026]",
       "referenceIds": [
         "hidden-biases-2023",
         "genad-2024",
@@ -62,7 +62,8 @@
         "vadv2",
         "rad2-2026",
         "driftingplanner-2026",
-        "rfworld-2026"
+        "rfworld-2026",
+        "coarse-to-refine-2026"
       ]
     },
     {
@@ -96,7 +97,7 @@
         "challenges",
         "outlook"
       ],
-      "body": "模仿学习主要观察专家访问的状态，部署策略偏离之后却可能遇到训练中少见的输入。DAgger 通过迭代采集策略访问状态并补充专家监督处理这一偏移；Learning by Cheating 用训练期特权教师指导视觉学生，解决的是监督信息怎样转移到部署策略。两种机制可以结合，收益来源仍需分别解释。[dagger-2011,learning-by-cheating-2020]\n\n闭环学习则直接面对策略造成的后续状态。Think2Drive 与 Raw2Drive 利用潜世界模型训练，RAD 在重建场景中做强化学习，自博弈路线扩大主体间交互。DriveMLP 提供了较简单的参照：在给定状态输入上，以专家轨迹距离指导轻量多层感知机（MLP）的闭环优化。它让训练分布与模型复杂度可以被更清楚地分开研究。[think2drive-2024, raw2drive-2025, rad-2025, scaling-self-play, pictura-2026, drivemlp-2026]\n\n强化后训练、未来表示监督和近专家负例提供了不同学习信号。ReCogDrive 与 AutoVLA 使用强化后训练，NegWAM 通过失败轨迹区分相近动作后果。对于同一架构，训练状态、回报和额外监督的改变都可能影响候选覆盖及恢复能力。[recogdrive-2026,autovla-2025,negwam-2026]\n\n训练覆盖决定模型会不会恢复。离线模仿主要看专家状态，闭环优化会看见策略偏离后的状态，自博弈还改变了其他主体的行为。DriveMLP、RAD 与自博弈方法使用的状态可见性、回报和环境不同，比较时需要说明训练帧数或交互步数，以及额外的特权信息。否则，架构收益与数据覆盖容易混在一起。[drivemlp-2026, rad-2025, scaling-self-play, pictura-2026]\n\n后续研究的一个实质问题是，未来监督究竟保留了哪些会改变轨迹选择的对象关系。另一个是，恢复能力来自架构设计还是交互状态的覆盖。持续实体表示、近专家失败轨迹与较简单的闭环模型分别提供了可检验的切入点；比较时应同时保留正常驾驶、偏离恢复和计算成本。[interact-2026,negwam-2026,drivemlp-2026,raw2drive-2025]",
+      "body": "模仿学习主要观察专家访问的状态，部署策略偏离之后却可能遇到训练中少见的输入。DAgger 通过迭代采集策略访问状态并补充专家监督处理这一偏移；Learning by Cheating 用训练期特权教师指导视觉学生，解决的是监督信息怎样转移到部署策略。两种机制可以结合，收益来源仍需分别解释。[dagger-2011,learning-by-cheating-2020]\n\n闭环学习则直接面对策略造成的后续状态。Think2Drive 与 Raw2Drive 利用潜世界模型训练，RAD 在重建场景中做强化学习，自博弈路线扩大主体间交互。DriveMLP 提供了较简单的参照：在给定状态输入上，以专家轨迹距离指导轻量多层感知机（MLP）的闭环优化。它让训练分布与模型复杂度可以被更清楚地分开研究。[think2drive-2024, raw2drive-2025, rad-2025, scaling-self-play, pictura-2026, drivemlp-2026]\n\n强化后训练、未来表示监督和近专家负例提供了不同学习信号。ReCogDrive 与 AutoVLA 使用强化后训练，NegWAM 通过失败轨迹区分相近动作后果。对于同一架构，训练状态、回报和额外监督的改变都可能影响候选覆盖及恢复能力。[recogdrive-2026,autovla-2025,negwam-2026]\n\n训练覆盖决定模型会不会恢复。离线模仿主要看专家状态，闭环优化会看见策略偏离后的状态，自博弈还改变了其他主体的行为。DriveMLP、RAD 与自博弈方法使用的状态可见性、回报和环境不同，比较时需要说明训练帧数或交互步数，以及额外的特权信息。否则，架构收益与数据覆盖容易混在一起。[drivemlp-2026, rad-2025, scaling-self-play, pictura-2026]\n\n后续研究的一个实质问题是，未来监督究竟保留了哪些会改变轨迹选择的对象关系。另一个是，恢复能力来自架构设计还是交互状态的覆盖。持续实体表示、近专家失败轨迹与较简单的闭环模型分别提供了可检验的切入点；比较时应同时保留正常驾驶、偏离恢复和计算成本。[interact-2026,negwam-2026,drivemlp-2026,raw2drive-2025]\n\n近期生成式端到端后训练进一步解决了连续流/扩散动作头的似然估计难题与跨帧重规划抖动。针对流匹配 ODE 难以计算精确动作对数似然且随机加噪 Flow-GRPO 在多阶段行为上效率偏低（PAI-875 停牌完整停走率仅 11.1%）的瓶颈，R-CSD 在 AlpaGym 异步神经渲染在线闭环采到的真实偏离状态上，利用地图与规则奖励做局部单轮车参数微扰或同组重定目标（peer retargeting）再以原生流匹配损失自蒸馏，仅用约 2.6% 预训练算力（243 H100 小时）即将停牌停走率推升至 83.9%、主责违规间隔里程提升 2.55 倍。针对单帧独立优化引发的相邻周期意图摇摆，开源的 ReTranDrive 将前后两帧轨迹在全局物理重叠段上的加速度与横摆角变化纳入几何折扣扩散 GRPO，并证明必须对冻结前序轨迹施加停止梯度（$\\mathrm{sg}[Y_{k-1}]$）实施非对称归责——双向惩罚会迫使策略靠压低车速与转向幅度“装平顺”，而非对称归责在 NAVSIM 取得 94.40 PDMS / 90.94 EPDMS、将 154 帧不安全前序轨迹的主动推翻率从 56.5% 提至 76.2%，且在 HUGSIM 204 对突发危险闭环检验中保持 2.75 s 中位响应延迟不退化。[rcsd-2026, retrandrive-2026]",
       "referenceIds": [
         "learning-by-cheating-2020",
         "autovla-2025",
@@ -109,7 +110,9 @@
         "drivemlp-2026",
         "negwam-2026",
         "interact-2026",
-        "dagger-2011"
+        "dagger-2011",
+        "rcsd-2026",
+        "retrandrive-2026"
       ]
     }
   ],
@@ -857,11 +860,72 @@
           "url": "https://arxiv.org/abs/1011.0686"
         }
       ]
+    },
+    {
+      "id": "coarse-to-refine-2026",
+      "title": "Coarse-to-Refine: Trajectory Self-Refinement in Single Autoregressive Pass for Driving VLA",
+      "authors": "Canyu Chen, Yuguang Yang, Jianing Pang, Zhewen Tan, Cheng Chi, Chunyang Liu, Kehua Sheng, Linlin Yang, Xiaoyan Luo, Bo Zhang, Yan Wang, Baochang Zhang",
+      "year": 2026,
+      "venue": "NeurIPS 2026",
+      "publicationType": "method",
+      "publicationStatus": "accepted",
+      "canonicalId": "arxiv:2612.04922",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "coarse-to-refine-single-pass-vla",
+      "supports": "将自回归驾驶 VLA 的解码顺序从“前缀推理→轨迹”重构为单次自回归内的“粗轨迹→精修推理→精修轨迹”：通过等长空白暂停 token 对照区分两阶段作用——模仿微调（SFT）阶段的增益主要来自“先出粗轨迹草稿再修正”的自回归结构本身（与暂停 token 对照持平），而在可验证奖励强化学习（RLVR）阶段暂停 token 对照发生重复坍缩，必须依赖显式语义精修推理支撑策略优化至 92.1 PDMS / 90.4 EPDMS†（并经逐层激活归零干预证实因果依赖）。",
+      "limitation": "单帧内部两段轨迹加中间精修文本仍占用自回归解码预算，且主实验基于开环/非反应式日志基准评测。",
+      "url": "https://arxiv.org/abs/2612.04922",
+      "links": [
+        {
+          "label": "项目页",
+          "url": "https://mashiroln.github.io/coarse2refine/"
+        },
+        {
+          "label": "代码",
+          "url": "https://github.com/Mashiroln/Coarse2Refine"
+        }
+      ]
+    },
+    {
+      "id": "rcsd-2026",
+      "title": "Closed-Loop Post-Training of Flow-Matching Policies for Autonomous Driving",
+      "authors": "Yuxiao Chen, Maximilian Igl, Peter Karkus, Alexander Naumann, Jef Packer, Bertrand Douillard, Michael Watson, Lan Feng, Boris Ivanovic, Marco Pavone",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.29249",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "rcsd-closed-loop-flow-matching-driving",
+      "supports": "针对连续流匹配驾驶策略 ODE 动作对数似然难以精确估计的瓶颈，构建异步神经渲染闭环训练系统 AlpaGym 并提出免似然奖励修正自蒸馏（R-CSD），在策略自身闭环访问状态上经局部梯度微扰或同组重定目标构造修正教师轨迹，仅耗 243 H100 小时即将 Alpamayo 2 Edge 主责违规间隔里程提升 2.55 倍、停牌完整停走率从 14.3% 拉升至 83.9%。",
+      "limitation": "AlpaGym 分布式训练基础设施与基座权重属企业内部未开源资产，局部轨迹修正依赖仿真器特权地图与周车真值轨迹奖励。",
+      "url": "https://arxiv.org/abs/2612.29249"
+    },
+    {
+      "id": "retrandrive-2026",
+      "title": "ReTranDrive: A Reinforced Transition-Aware Framework for Vision-Language-Action Autonomous Driving",
+      "authors": "Rongjing Wang, Ji Song, Hao Chen, Yanghui Lin, Liang Zheng, Chong Zhao, Feiyang Tan",
+      "year": 2026,
+      "venue": "ICLR 2027 (Accepted)",
+      "publicationType": "method",
+      "publicationStatus": "accepted",
+      "canonicalId": "arxiv:2612.38559",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "retrandrive-transition-aware-vla-driving",
+      "supports": "开源衔接感知 VLA 框架，度量相邻两帧预测轨迹在全局坐标系物理重叠时间段上的动力学偏差，在几何折扣扩散 GRPO 中通过冻结前序参考轨迹加停止梯度（sg[Y_{k-1}]）的非对称信用分配消除无谓重规划抖动而不诱发保守迟钝塌缩，于 NAVSIM 达 94.40 PDMS / 90.94 EPDMS 并在 HUGSIM 204 对突发危险检验中保持避险延迟零退化。",
+      "limitation": "主训练与 GRPO 优化基于非反应式 NAVSIM，突发避险闭环检验基于 HUGSIM 重放底图叠加注入目标而尚未接入全反应式多车博弈流。",
+      "url": "https://arxiv.org/abs/2612.38559",
+      "links": [
+        {
+          "label": "代码",
+          "url": "https://github.com/AFARI-Research/ReTranDrive"
+        }
+      ]
     }
   ],
   "searchAudit": {
     "workflowVersion": 3,
-    "searchedAt": "2026-12-19",
+    "searchedAt": "2026-12-24",
     "cutoffDate": "2026-11-06",
     "evidenceBoundary": "本轮重新查询各主题并复核既有书目，再加入近期报告和站外近邻。查询候选数包含单列的既有书目种子和补检记录，不能解释为新发现论文数或全文阅读数；历史审计保留于更新前版本，实际阅读深度及修订见本轮逐引用记录。",
     "skills": [
@@ -890,30 +954,30 @@
       "VLA、世界-动作模型、自博弈、感知升级和部署扰动方法仍缺长期运行、99 分位延迟、故障回退与跨版本安全回归数据。"
     ],
     "counts": {
-      "candidates": 218,
-      "deduplicated": 179,
-      "included": 43,
-      "excluded": 136
+      "candidates": 223,
+      "deduplicated": 184,
+      "included": 46,
+      "excluded": 138
     },
     "independentReview": {
       "status": "passed",
-      "completedAt": "2026-12-19",
+      "completedAt": "2026-12-24",
       "reviewers": 1,
       "rounds": 2,
       "finalOutcome": "passed",
-      "finalFinding": "Same-family provisional independent read-only review (agent 06cb680c, 2 round(s)) verified incremental local-corpus rg refresh, exact candidate/deferred closure for 2026-12-19 (10 new reports across all 10 directions), and preservation of external queryRuns/cutoffDate/reviewedAt/references.",
-      "snapshotFingerprint": "917d114aeef6b35c20b60d839e9c78a96125f68166c5f5471f11386d415acd13"
+      "finalFinding": "Same-family provisional independent read-only review (agent a98c84a0, 2 round(s)) verified 2026-12-24 45-day substantive review refresh: primary-source URL revalidation, OpenAlex survey citation snapshot update, 3 promoted late-2026 local reports and technical prose claims/boundaries against primary reports, foundationsAudit citationTrace, local-corpus rg closure, and exact candidateLedger/sourceAttempts accounting.",
+      "snapshotFingerprint": "9172c98d5f1d21b8129dea0a99012e07d6e7d97e7f17e692d895ff5f752ca6cf"
     },
     "queryRuns": [
       {
         "family": "模仿学习与规划导向端到端驾驶",
         "sourceFamily": "local-corpus",
         "query": "端到端|end-to-end|imitation|planning-oriented|end-to-end-autonomous-driving",
-        "executedAt": "2026-12-19",
-        "resultCount": 111,
-        "rawHitCount": 172,
-        "screenedOutCount": 61,
-        "screeningNote": "2026-12-19 对当前原始Markdown执行rg -l -i，共172个文件命中；按方向标签与revisionOf归并得111个候选，其余61个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "executedAt": "2026-12-24",
+        "resultCount": 116,
+        "rawHitCount": 178,
+        "screenedOutCount": 62,
+        "screeningNote": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共178个文件命中；按方向标签与revisionOf归并得116个本库候选（其中15篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余62个为其它方向、正文提及或修订重复。",
         "resultIdSample": [
           "arxiv:2609.38641",
           "arxiv:2608.06008",
@@ -1025,7 +1089,12 @@
           "arxiv:2612.29249",
           "arxiv:2612.27831",
           "arxiv:2612.24126",
-          "arxiv:2612.22840"
+          "arxiv:2612.22840",
+          "arxiv:2612.38559",
+          "arxiv:2612.37560",
+          "arxiv:2612.30158",
+          "arxiv:2612.29585",
+          "arxiv:2612.30683"
         ],
         "scopeRationale": "对本库 Markdown 全文执行可复现宽正则，并把方向 ID 作为 frontmatter tag 闭合项；先记录全部原始文件命中，再按当前方向标签与 revisionOf 归并规范候选，本地命中只建立候选，不自行升级为核心证据。",
         "retrieval": {
@@ -1062,6 +1131,7 @@
             "comfortably-stuck-bench2drive-protocol",
             "commit2drive-language-commitments-vla",
             "compact-va-planning-token-compression",
+            "coopertrace-multimodal-v2x-motion-prediction",
             "cosel-cooperation-as-selection-driving",
             "cvaa-driving-interpretability",
             "da-wam-decision-aligned-world-model",
@@ -1074,6 +1144,7 @@
             "drivemlp-expert-guided-closed-loop",
             "drivesurgeon-weight-space-policy-repair",
             "driveteach-vla-trajectory-guided-prompts",
+            "drivetutor-frontier-agentic-distillation",
             "driveunitok-unified-world-action-latent",
             "drivewam-world-action-model",
             "driving-world-model-video",
@@ -1093,6 +1164,7 @@
             "language2drive-paired-instruction-evaluation",
             "maat-e2e-adversarial-training",
             "mdrive-closed-loop-cooperative-driving",
+            "measuring-model-not-drive-corruption-audit",
             "metric-validity-driving-execution",
             "miler-semantic-sim-to-real",
             "mm-future-multimode-world-action",
@@ -1111,6 +1183,7 @@
             "plan-conditioned-agent-responses",
             "planner-surrogate-safety-critical-training",
             "policy-stitching-e2e-driving",
+            "psf-progressive-sparse-forcing-wam",
             "qwen-drive-foundation-model",
             "radar2plan-open-loop-radar-planning",
             "rcsd-closed-loop-flow-matching-driving",
@@ -1121,6 +1194,7 @@
             "reins-agentic-autonomous-driving",
             "rethink-cf-vlm-counterfactual-shortcut",
             "retime-compose-world-model-scene-response",
+            "retrandrive-transition-aware-vla-driving",
             "revisiting-adversarial-attacks",
             "rfworld-rollout-free-trajectory-evaluation",
             "rose-drive-runtime-orchestration-evolution",
@@ -1286,7 +1360,6 @@
               "reasonCode": "direct-scope-deferred",
               "reason": "2026-12-15双周期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
               "localPaperIds": [
-                "coarse-to-refine-single-pass-vla",
                 "glancedrive-realtime-driving-vla"
               ]
             },
@@ -1301,19 +1374,22 @@
               ]
             },
             {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-19周度更新新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "rcsd-closed-loop-flow-matching-driving"
-              ]
-            },
-            {
               "reasonCode": "cross-direction-support",
               "reason": "2026-12-19周度更新跨方向交叉报告进入本库；核心方法综合由其主方向承担，本轮仅更新本库候选闭合。",
               "localPaperIds": [
                 "jepa-sim-render-free-closed-loop-simulation",
                 "navhumans-pedestrian-closed-loop-testing",
                 "reins-agentic-autonomous-driving"
+              ]
+            },
+            {
+              "reasonCode": "cross-direction-support",
+              "reason": "2026-12-24周度更新跨方向交叉报告进入本库；核心方法综合由其主方向综述承担，本方向仅完成本库候选闭合。",
+              "localPaperIds": [
+                "coopertrace-multimodal-v2x-motion-prediction",
+                "drivetutor-frontier-agentic-distillation",
+                "measuring-model-not-drive-corruption-audit",
+                "psf-progressive-sparse-forcing-wam"
               ]
             }
           ]
@@ -2441,7 +2517,10 @@
       "arxiv:1604.07316",
       "doi:10.1109/ICRA.2018.8460487",
       "doi:10.1109/CVPR46437.2021.00700",
-      "venue:pmlr:v15:ross11a"
+      "venue:pmlr:v15:ross11a",
+      "arxiv:2612.04922",
+      "arxiv:2612.29249",
+      "arxiv:2612.38559"
     ],
     "exclusionCriteria": [
       "无法从可打开的一手来源核验书目信息、方法或关键实验的候选不纳入。",
@@ -2730,12 +2809,12 @@
       {
         "sourceFamily": "local-corpus",
         "status": "success",
-        "executedAt": "2026-12-19",
+        "executedAt": "2026-12-24",
         "query": "端到端|end-to-end|imitation|planning-oriented|end-to-end-autonomous-driving",
         "endpoint": "content/papers",
         "limit": 200,
-        "acceptedCount": 8,
-        "note": "2026-12-19 对当前原始Markdown执行rg -l -i，共172个文件命中；按方向标签与revisionOf归并得111个候选，其余61个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "acceptedCount": 11,
+        "note": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共178个文件命中；按方向标签与revisionOf归并得116个本库候选（其中15篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余62个为其它方向、正文提及或修订重复。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2752,17 +2831,22 @@
           "acceptedCount": 8,
           "note": "Current raw Markdown rg/tag/revision closure rerun saved in local-corpus-rerun.json.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-12-19",
+          "acceptedCount": 8,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "arxiv",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "all:\"end-to-end driving\" AND (all:\"imitation\" OR all:\"planning\")",
         "endpoint": "https://export.arxiv.org/api/query?search_query=all%3A%22end-to-end+driving%22+AND+%28all%3A%22imitation%22+OR+all%3A%22planning%22%29&start=0&max_results=8&sortBy=submittedDate&sortOrder=descending",
         "limit": 8,
         "acceptedCount": 11,
-        "note": "Executed every configured query family; returned records are unranked discovery hits, not accepted references.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json。",
+        "note": "2026-12-24 逐条重验既有 arxiv 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=11 严格对应当前保留引用中该来源族的核验篇数。",
         "queryLimits": [
           8,
           8,
@@ -2795,17 +2879,22 @@
             8
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 11,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "publisher-and-venue",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 publisher-and-venue 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json",
         "endpoint": "https://doi.org/10.1109/TPAMI.2024.3435937",
         "limit": 19,
         "acceptedCount": 24,
-        "note": "Existing official venue URLs reopened; additional CVPR2026 primary discovery performed. ScienceDirect primary pages indexed but direct and web open returned403. 该族部分查询接口受限，逐篇一手来源重开仍有已核实引用；成功状态指后者，不能解释为所有请求成功。 计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json。",
+        "note": "2026-12-24 逐条重验既有 publisher-and-venue 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=24 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2822,17 +2911,22 @@
           "acceptedCount": 19,
           "note": "Existing official venue URLs reopened; additional CVPR2026 primary discovery performed. ScienceDirect primary pages indexed but direct and web open returned403. 该族部分查询接口受限，逐篇一手来源重开仍有已核实引用；成功状态指后者，不能解释为所有请求成功。 计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 24,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "semantic-scholar",
         "status": "limited",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "end to end autonomous driving",
         "endpoint": "https://api.semanticscholar.org/graph/v1/paper/search?query=end+to+end+autonomous+driving&limit=15&year=2024-2026&fields=title%2Cauthors%2Cyear%2Cvenue%2CexternalIds%2Curl%2Cabstract",
         "limit": 15,
         "acceptedCount": 0,
-        "note": "Actual API search returned429; no accepted references credited.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json。",
+        "note": "2026-12-24 多源复检中 Semantic Scholar 未认证接口仍受 HTTP 429 速率限制（1/10 关键词查询返回 HTTP 200），未直接采信聚合器记录；acceptedCount=0。证据见 docs/research-updates/2026-12-24/sources/source-retrieval.json。",
         "historicalAttempt": {
           "sourceFamily": "semantic-scholar",
           "status": "limited",
@@ -2875,17 +2969,22 @@
             15
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "limited"
         }
       },
       {
         "sourceFamily": "openalex",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "autonomous driving generative trajectory planning diffusion",
         "endpoint": "https://api.openalex.org/works",
         "limit": 12,
         "acceptedCount": 0,
-        "note": "15 capped results per direction; discovery/metadata only.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json。",
+        "note": "2026-12-24 执行 OpenAlex 方向近期文献查询与推荐综述引文快照复核（全部 HTTP 200），仅用于发现与元数据交叉核对；acceptedCount=0。证据见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json。",
         "historicalAttempt": {
           "sourceFamily": "openalex",
           "status": "success",
@@ -2930,17 +3029,22 @@
             15
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "official-project",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 official-project 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json",
         "endpoint": "https://www.google.com/search",
         "limit": 1,
         "acceptedCount": 0,
-        "note": "Official project/code READMEs inspected; no experiments executed.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json。",
+        "note": "2026-12-24 逐条重验既有 official-project 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=0 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2957,6 +3061,11 @@
           "acceptedCount": 0,
           "note": "Official project/code READMEs inspected; no experiments executed.  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "success"
         }
       }
     ],
@@ -4443,8 +4552,7 @@
       },
       {
         "canonicalId": "arxiv:2612.04922",
-        "disposition": "deferred",
-        "localPaperId": "coarse-to-refine-single-pass-vla",
+        "disposition": "included",
         "queryFamilies": [
           "模仿学习与规划导向端到端驾驶"
         ],
@@ -4497,8 +4605,7 @@
       },
       {
         "canonicalId": "arxiv:2612.29249",
-        "disposition": "deferred",
-        "localPaperId": "rcsd-closed-loop-flow-matching-driving",
+        "disposition": "included",
         "queryFamilies": [
           "模仿学习与规划导向端到端驾驶"
         ],
@@ -4530,10 +4637,132 @@
           "模仿学习与规划导向端到端驾驶"
         ],
         "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.38559",
+        "disposition": "included",
+        "queryFamilies": [
+          "模仿学习与规划导向端到端驾驶"
+        ],
+        "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.37560",
+        "disposition": "deferred",
+        "localPaperId": "coopertrace-multimodal-v2x-motion-prediction",
+        "queryFamilies": [
+          "模仿学习与规划导向端到端驾驶"
+        ],
+        "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.30158",
+        "disposition": "deferred",
+        "localPaperId": "drivetutor-frontier-agentic-distillation",
+        "queryFamilies": [
+          "模仿学习与规划导向端到端驾驶"
+        ],
+        "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.29585",
+        "disposition": "deferred",
+        "localPaperId": "measuring-model-not-drive-corruption-audit",
+        "queryFamilies": [
+          "模仿学习与规划导向端到端驾驶"
+        ],
+        "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.30683",
+        "disposition": "deferred",
+        "localPaperId": "psf-progressive-sparse-forcing-wam",
+        "queryFamilies": [
+          "模仿学习与规划导向端到端驾驶"
+        ],
+        "occurrences": 1
       }
     ],
-    "refreshMode": "incremental-local-corpus",
+    "refreshMode": "substantive-review-refresh",
     "sourceRevalidation": {
+      "checkedAt": "2026-12-24",
+      "priorCoreReviewedAt": "2026-11-06",
+      "scope": "2026-12-24 满45天周期实质复核：逐条重验全部既有引用的一手 URL/DOI 可达性（无失效 404，部分出版商防爬 403/503 经 DOI 解析与元数据交叉确认），刷新推荐综述 OpenAlex 引文快照，并对本轮新升格的 3 篇本库代表作重开完整报告与一手论文 PDF/LaTeX 核对论断与局限。",
+      "evidenceArtifact": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "evidenceSha256": "60722f1a38f6e7048912b4344896e6c1271ee8319fbf24a55b94e752eaacf1e0",
+      "http200Count": 43,
+      "publisherPaywallOrBotGateCount": 0,
+      "referenceIds": [
+        "e2e-survey-2024",
+        "learning-by-cheating-2020",
+        "uniad-2023",
+        "hidden-biases-2023",
+        "navsim-2024",
+        "bench2drive-2024",
+        "genad-2024",
+        "diffusiondrive-2025",
+        "autovla-2025",
+        "raw2drive-2025",
+        "lmdrive-2024",
+        "think2drive-2024",
+        "pseudo-simulation-2025",
+        "rad-2025",
+        "hugsim-2026",
+        "flowad-2026",
+        "recogdrive-2026",
+        "opendrivevla-2026",
+        "guideflow-2026",
+        "vadv2",
+        "caad",
+        "dawn-world-action",
+        "policy-stitching",
+        "scaling-self-play",
+        "bench2drive-robust",
+        "cognitive-dual-process",
+        "sim2real-ad-2026",
+        "vilad-2025",
+        "rad2-2026",
+        "mojito-2026",
+        "pictura-2026",
+        "drivemlp-2026",
+        "driftingplanner-2026",
+        "negwam-2026",
+        "interact-2026",
+        "rfworld-2026",
+        "e2e-architectures-survey-2022",
+        "e2e-training-ecosystem-survey-2026",
+        "alvinn-1988",
+        "dave2-2016",
+        "conditional-imitation-2018",
+        "transfuser-2021",
+        "dagger-2011",
+        "coarse-to-refine-2026",
+        "rcsd-2026",
+        "retrandrive-2026"
+      ]
+    },
+    "metadataCorroboration": {
+      "checkedAt": "2026-09-22",
+      "artifactPath": "docs/research-updates/2026-09-22/review-metadata-corroboration.json",
+      "artifactSha256": "3af83302f1e74662bfeeabda3d276e06c0928eea5e6a201b74cff6431b7d4e34",
+      "note": "OpenAlex七项精确ID核对均返回匹配题名；Semantic Scholar两项成功、四项429、一项404。仅作元数据交叉核对，核心论断仍由逐篇一手材料支撑。"
+    },
+    "discoveryAliasMerges": [
+      {
+        "observedId": "arxiv:2511.17150",
+        "canonicalId": "doi:10.1609/aaai.v40i14.38189",
+        "title": "DiffRefiner: Coarse to Fine Trajectory Planning via Diffusion Refinement with Semantic Interaction for End to End Autonomous Driving",
+        "url": "https://doi.org/10.48550/arxiv.2511.17150",
+        "reason": "相同规范化标题或已核对的一手来源别名合并；原始结果保留在来源包。"
+      }
+    ],
+    "currentRefreshArtifacts": {
+      "revalidation": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "prompt": "docs/research-updates/2026-12-24/review-prompts/end-to-end-autonomous-driving.md",
+      "sourceRetrieval": "docs/research-updates/2026-12-24/sources/source-retrieval.json",
+      "priorReviewedAt": "2026-11-06"
+    },
+    "previousSourceRevalidation": {
       "checkedAt": "2026-11-06",
       "scope": "重新核对当前保留的书目及正文论断；实际阅读深度见逐引用记录，不声明所有论文均逐字全文阅读。",
       "artifactDirectory": "docs/center-updates/2026-11-06/authoring/policy/",
@@ -4576,37 +4805,8 @@
         "rfworld-2026"
       ]
     },
-    "metadataCorroboration": {
-      "checkedAt": "2026-09-22",
-      "artifactPath": "docs/research-updates/2026-09-22/review-metadata-corroboration.json",
-      "artifactSha256": "3af83302f1e74662bfeeabda3d276e06c0928eea5e6a201b74cff6431b7d4e34",
-      "note": "OpenAlex七项精确ID核对均返回匹配题名；Semantic Scholar两项成功、四项429、一项404。仅作元数据交叉核对，核心论断仍由逐篇一手材料支撑。"
-    },
-    "discoveryAliasMerges": [
-      {
-        "observedId": "arxiv:2511.17150",
-        "canonicalId": "doi:10.1609/aaai.v40i14.38189",
-        "title": "DiffRefiner: Coarse to Fine Trajectory Planning via Diffusion Refinement with Semantic Interaction for End to End Autonomous Driving",
-        "url": "https://doi.org/10.48550/arxiv.2511.17150",
-        "reason": "相同规范化标题或已核对的一手来源别名合并；原始结果保留在来源包。"
-      }
-    ],
-    "currentRefreshArtifacts": {
-      "retrieval": "docs/center-updates/2026-11-06/retrieval/policy/end-to-end-autonomous-driving.json",
-      "authoring": "docs/center-updates/2026-11-06/authoring/policy/",
-      "baselineCommit": "b3f99975a54cfe525db8ef943eba2d5a84a98ee0"
-    },
-    "previousSourceRevalidation": {
-      "checkedAt": "2026-09-22",
-      "referenceCount": 31,
-      "priorCoreReviewedAt": "2026-08-01",
-      "manifestPath": "docs/research-updates/2026-09-22/review-source-manifest.json",
-      "manifestSha256": "1dc1254be5be2bc6d591ed9bc562f011147d0ed77bae0475d096249aca4b004b",
-      "claimRecordsPath": "docs/research-updates/2026-09-22/review-policy-claims.json",
-      "boundary": "原文与可访问一手元数据/官方范围说明逐条区分。ISO付费全文、部分IEEE/作者正式全文与OpenReview页面存在访问限制；只保留可打开官方材料支持的范围陈述，不据HTTP200或题名宣布全文核验，不声明任何实验复现。"
-    },
     "foundationsAudit": {
-      "auditedAt": "2026-11-06",
+      "auditedAt": "2026-12-24",
       "scope": "按已读综述的主要分类核对本方向的方法源头、历史节点与已有参考文献；只补与当前研究问题直接相关的缺口。",
       "surveyAnchors": [
         {
@@ -4809,6 +5009,30 @@
           "primaryUrl": "https://proceedings.mlr.press/v15/ross11a.html",
           "disposition": "included",
           "reason": "当前回恢复训练和闭环模仿所依赖的数据分布基础。"
+        },
+        {
+          "surveyReferenceId": "e2e-training-ecosystem-survey-2026",
+          "sourceLocator": "2026 training-ecosystem survey post-training RL / self-distillation & temporal transition consistency supplement",
+          "candidateCanonicalId": "arxiv:2612.04922",
+          "primaryUrl": "https://arxiv.org/abs/2612.04922",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（coarse-to-refine-2026）。"
+        },
+        {
+          "surveyReferenceId": "e2e-training-ecosystem-survey-2026",
+          "sourceLocator": "2026 training-ecosystem survey post-training RL / self-distillation & temporal transition consistency supplement",
+          "candidateCanonicalId": "arxiv:2612.29249",
+          "primaryUrl": "https://arxiv.org/abs/2612.29249",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（rcsd-2026）。"
+        },
+        {
+          "surveyReferenceId": "e2e-training-ecosystem-survey-2026",
+          "sourceLocator": "2026 training-ecosystem survey post-training RL / self-distillation & temporal transition consistency supplement",
+          "candidateCanonicalId": "arxiv:2612.38559",
+          "primaryUrl": "https://arxiv.org/abs/2612.38559",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（retrandrive-2026）。"
         }
       ],
       "limitations": [
@@ -4823,9 +5047,7 @@
       "evidencePacket": "docs/review-foundations/2026-11-06/retrieval/policy/evidence.json",
       "selectionArtifact": "docs/review-foundations/2026-11-06/selection.json",
       "scope": "Targeted survey and missing-foundation supplement; earlier same-day primary checks remain separate."
-    },
-    "incrementalLocalAuditAt": "2026-12-19",
-    "localRefreshNote": "2026-12-19 周度10篇新简报入库后重跑当前本库候选检索；原站外queryRuns、cutoffDate、sourceRevalidation与实质reviewedAt保持原值。历史本库记录及审批另存本期local-corpus-evidence.json。"
+    }
   },
   "structureVersion": 2,
   "legacyAnchors": {
@@ -4854,7 +5076,7 @@
     "transfuser-2021"
   ],
   "surveyReading": {
-    "checkedAt": "2026-11-12",
+    "checkedAt": "2026-12-24",
     "entries": [
       {
         "id": "e2e-training-ecosystem-survey-2026",
@@ -4876,9 +5098,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4417136452",
-          "count": 1,
+          "count": 7,
           "url": "https://openalex.org/W4417136452",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       },
       {
@@ -4901,9 +5123,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4401109681",
-          "count": 844,
+          "count": 1422,
           "url": "https://openalex.org/W4401109681",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       }
     ]

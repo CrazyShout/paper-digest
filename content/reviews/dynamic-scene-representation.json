@@ -1,11 +1,11 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "dynamic-scene-representation",
   "title": "动态场景表征：空间补全、时间更新与对象记忆",
   "subtitle": "怎样保存场景，怎样使用历史，以及何时撤回旧状态。",
   "abstract": "动态场景表征将不完整观察组织为空间状态，并随时间更新。体素、平面、对象与高斯具有不同的几何和身份表达；历史融合、晚到校正与未来预测则是不同操作。本文把空间编码与时间机制分别展开，讨论遮挡、来源和规划用途。",
-  "reviewedAt": "2026-11-06",
-  "searchWindow": "2022-01-01 至 2026-10-18；重新核对 34 条既有引用及关键论断，补入 RoadOcc 与 SelectOccFlow；同时检索近期占据、时空记忆、未知状态与规划接口工作。 2026-11-01 仅补查 4D 高斯与 Gaussian occupancy 的机制边界，重开 GaussianWorld、GaussianFormer-2 相关正文；不刷新全方向实质复核日期。 2026-11-06 补查站内外进展并逐项复核当前保留论断；旧查询日期保留，本轮检索与修订来源单独记录。",
+  "reviewedAt": "2026-12-24",
+  "searchWindow": "2022-01-01 至 2026-10-18；重新核对 34 条既有引用及关键论断，补入 RoadOcc 与 SelectOccFlow；同时检索近期占据、时空记忆、未知状态与规划接口工作。 2026-11-01 仅补查 4D 高斯与 Gaussian occupancy 的机制边界，重开 GaussianWorld、GaussianFormer-2 相关正文；不刷新全方向实质复核日期。 2026-11-06 补查站内外进展并逐项复核当前保留论断；旧查询日期保留，本轮检索与修订来源单独记录。；2026-12-24 执行45天周期实质复核：重验既有引用一手链接并刷新推荐综述 OpenAlex 引文快照，将突破 LSS 单射线秩 1 退化的最优传输视角提升（RayLift）、免自回归连续 4D 高斯流式占据预测（StreamOcc）及无 3D 标注开放词汇占据的场景流重影消除与分层原型重加权（FMC+HRW）正式合入正文与书目。",
   "sections": [
     {
       "id": "spatial-state",
@@ -33,7 +33,7 @@
         "evolution",
         "challenges"
       ],
-      "body": "相机还需要解决从图像到空间的映射。Lift-Splat-Shoot 按深度分布将图像特征提升到视锥，再汇入鸟瞰图（BEV）；BEVFormer 用查询提取跨相机特征，并递归融合历史 BEV。它们为后来的占据模型提供了升维与时间融合基础，原始任务主要是 BEV 语义、三维检测或地图分割。2023 年 Occ3D 进一步以稠密化、遮挡推理和图像引导细化生成占据标签，标签流程由此直接影响哪些体素能够被可靠评价。[lift-splat-shoot-2020,bevformer-2022,occ3d-2023]\n\n| 空间表示 | 便于表达的内容 | 主要代价或缺口 |\n| --- | --- | --- |\n| 体素与层级体素 | 占据、空闲、不规则几何 | 分辨率与计算、标签密度相互制约 |\n| BEV / 三正交平面 | 压缩后的空间关系 | 高度和细节仍需解码恢复 |\n| 对象、实例与向量 | 身份、拓扑与规划关联 | 框外障碍和精细形状可能被省略 |\n| Gaussian | 连续几何与稀疏空间基元 | 权重含义与聚合、监督有关 |\n\n体素将空间切成规则小块，便于表达不规则障碍、空闲区域和语义。分得越细，形状越清楚，计算与标签需求也越高。BEV 把信息压到鸟瞰平面，TPV 加入三个正交平面；这种压缩节省计算，高度细节仍需平面、查询或解码器恢复。OctreeOcc、AdaOcc 和 MR-Occ 则把计算集中到不同层级或对象区域，并分别采用 octree query、ROI 高分辨率或层级体素与 occluded 类。[tpvformer-2023,octreeocc-2023,adaocc-2024,mr-occ-2024]\n\n对象框、实例与向量适合连接跟踪、拓扑和规划，VADv2、GeoUP、CAAD 都利用了这类描述。其局限是没有合适对象框的障碍与精细形状可能被省略。PanoOcc 和 GUIDE 将实例与占据联系起来，CarlaOcc 提供合成实例真值；它们使“这片空间属于谁”可以单独研究，而不必只看语义是否一致。[vadv2-2026,geoup-2026,caad-2026,panoocc-2024,guide-2026,carlaocc-2026]\n\nGaussian 是连续的显式基元，但其权重并不总是占据概率。Wu/Yang 4DGS 的权重用于图像合成，GaussianFormer-2 用基元聚合占据概率，GaussianWorld 再结合历史与当前图像更新状态。USR-Drive 联合 Gaussian 表面与对象框去噪。渲染不透明度、占据概率、实例分数和对象存在概率对应不同问题，只有定义了空闲、未知、身份及更新规则，才能讨论状态是否校准。[4dgs-wu-2024,native-4dgs-yang-2024,gaussianformer2-2025,gaussianworld-2025,usr-drive-2026]\n\nWu 4D-GS 用时间条件形变生成目标时刻的三维高斯，Yang 4DGS 则将 xyz-t 联合高斯条件化到给定时刻。二者主要用于已拟合时间范围内的动态渲染；新动作下的未来预测还需要额外的状态转移定义。这与占据高斯的概率聚合及流式更新具有不同目标。[4dgs-wu-2024,native-4dgs-yang-2024]",
+      "body": "相机还需要解决从图像到空间的映射。Lift-Splat-Shoot 按深度分布将图像特征提升到视锥，再汇入鸟瞰图（BEV）；BEVFormer 用查询提取跨相机特征，并递归融合历史 BEV。它们为后来的占据模型提供了升维与时间融合基础，原始任务主要是 BEV 语义、三维检测或地图分割。2023 年 Occ3D 进一步以稠密化、遮挡推理和图像引导细化生成占据标签，标签流程由此直接影响哪些体素能够被可靠评价。[lift-splat-shoot-2020,bevformer-2022,occ3d-2023]\n\n| 空间表示 | 便于表达的内容 | 主要代价或缺口 |\n| --- | --- | --- |\n| 体素与层级体素 | 占据、空闲、不规则几何 | 分辨率与计算、标签密度相互制约 |\n| BEV / 三正交平面 | 压缩后的空间关系 | 高度和细节仍需解码恢复 |\n| 对象、实例与向量 | 身份、拓扑与规划关联 | 框外障碍和精细形状可能被省略 |\n| Gaussian | 连续几何与稀疏空间基元 | 权重含义与聚合、监督有关 |\n\n体素将空间切成规则小块，便于表达不规则障碍、空闲区域和语义。分得越细，形状越清楚，计算与标签需求也越高。BEV 把信息压到鸟瞰平面，TPV 加入三个正交平面；这种压缩节省计算，高度细节仍需平面、查询或解码器恢复。OctreeOcc、AdaOcc 和 MR-Occ 则把计算集中到不同层级或对象区域，并分别采用 octree query、ROI 高分辨率或层级体素与 occluded 类。[tpvformer-2023,octreeocc-2023,adaocc-2024,mr-occ-2024]\n\n对象框、实例与向量适合连接跟踪、拓扑和规划，VADv2、GeoUP、CAAD 都利用了这类描述。其局限是没有合适对象框的障碍与精细形状可能被省略。PanoOcc 和 GUIDE 将实例与占据联系起来，CarlaOcc 提供合成实例真值；它们使“这片空间属于谁”可以单独研究，而不必只看语义是否一致。[vadv2-2026,geoup-2026,caad-2026,panoocc-2024,guide-2026,carlaocc-2026]\n\nGaussian 是连续的显式基元，但其权重并不总是占据概率。Wu/Yang 4DGS 的权重用于图像合成，GaussianFormer-2 用基元聚合占据概率，GaussianWorld 再结合历史与当前图像更新状态。USR-Drive 联合 Gaussian 表面与对象框去噪。渲染不透明度、占据概率、实例分数和对象存在概率对应不同问题，只有定义了空闲、未知、身份及更新规则，才能讨论状态是否校准。[4dgs-wu-2024,native-4dgs-yang-2024,gaussianformer2-2025,gaussianworld-2025,usr-drive-2026]\n\nWu 4D-GS 用时间条件形变生成目标时刻的三维高斯，Yang 4DGS 则将 xyz-t 联合高斯条件化到给定时刻。二者主要用于已拟合时间范围内的动态渲染；新动作下的未来预测还需要额外的状态转移定义。这与占据高斯的概率聚合及流式更新具有不同目标。[4dgs-wu-2024,native-4dgs-yang-2024]\n\n二维图像向三维体素提升时的线性代数表达秩，同样制约着部分遮挡下的空间编码质量。RayLift 指出，标准 Lift-Splat-Shoot（LSS）用标量深度概率与单一像素特征向量做外积，会使同一相机射线上所有深度体素的特征矩阵严格退化为秩 1（实测有效秩 1.00，次主奇异值比 $s_2/s_1 = 0$），迫使前后互相遮挡的不同语义物体依赖邻近射线解耦；通过几何条件化 Sinkhorn 最优传输将多头特征路由至不同深度区间（有效秩升至 3.44）并配合由近及远径向传播，可在不使用训练期相机可见性掩码的设定下同时提升 Occ3D-nuScenes 的 RayIoU（45.4）与体素 mIoU（39.2，5.2 FPS）。[raylift-2026]",
       "referenceIds": [
         "geoup-2026",
         "usr-drive-2026",
@@ -52,7 +52,8 @@
         "native-4dgs-yang-2024",
         "lift-splat-shoot-2020",
         "bevformer-2022",
-        "occ3d-2023"
+        "occ3d-2023",
+        "raylift-2026"
       ]
     },
     {
@@ -64,7 +65,7 @@
         "evidence",
         "challenges"
       ],
-      "body": "历史状态既可帮助估计当前场景，也可用于预测未来。GaussianWorld 对齐历史后用当前图像更新 Gaussian 占据；OccWorld 生成未来场景与自车状态；EvoOcc 利用已经发生但晚到的高质量结果校正现在。这三类操作在输入可见性和目标时刻上不同。[gaussianworld-2025,occworld-2024,evoocc-2026]\n\nRoadOcc 在固定路侧坐标中区分保留、搬运和刷新，解决地址对齐之后是否复用的问题。SelectOccFlow 按体素状态选择历史，同时输出当前占据与流；流的输出仍需通过传播机制才能形成未来占据序列。[roadocc-2026,selectoccflow-2026]\n\nRoadOcc 在同预算下先纠正历史读取地址，再增加来源路由，动态 mIoU 从 30.97 升到 32.37，三种子标准差分别为 0.27 和 0.11。这支持路侧感知中的来源选择，但没有测量实例对应或规划收益。SelectOccFlow 同时报告占据与流指标，使几何状态和运动各自接受检验。[roadocc-2026,selectoccflow-2026]\n\nEvoOcc 在慢分支延迟 0.5 秒时仍改善快速模型；主表一组配置总延迟为 101.8 ms，23.2 ms 只是附加模块。整体 mIoU 较好，也不表示动态或射线指标全面超过慢模型。UFMF 使用另一种未来预测目标与历史输入协议，两者的 FPS 因而不适合直接排名。[evoocc-2026,ufmf-2026]\n\n两条用途继续分化：Cam4DOcc 建立四维占据评测，FSF-Net 用场景流传播，Drive-OccWorld 研究动作条件预测，OccSora 研究长时生成。UniScene 又把占据作为视频与 LiDAR 生成的中介，I2-World 分开处理场内空间压缩与跨场景时间建模。它们共享空间状态，却分别追求预测、生成或更新；一个任务的收益不能直接代替另一个任务的结果。[cam4docc-2024,fsf-net-2026,drive-occworld-2025,occsora-2026,uniscene-2025,i2world-2025]\n\n可观测性约束 LiDAR TTA 更新的是模型参数与时序类别原型，输出仍为闭集语义。ConSSC 聚合可见性与相似性相关的历史，HD²-SSC 处理图像升维和标签密度。观察聚合、监督修复与模型适配因而不能合并成一个含义固定的“时间模块”。[observability-tta-2026,conssc-2026,hd2ssc-2026]\n\nEvoOcc 在慢分支结果到达时建立快慢 logits 的差分锚点，在快分支更新时传播并修正残差；自车坐标变化与场景变化分别处理。UFMF 的目标则在未来：雷达运动先验引导低维动态特征搬运，再生成未来占据。一个利用已发生的晚到信息校正现在，另一个估计尚未发生的状态，二者不能用同一个 FPS 指标代替任务比较。[evoocc-2026,ufmf-2026]",
+      "body": "历史状态既可帮助估计当前场景，也可用于预测未来。GaussianWorld 对齐历史后用当前图像更新 Gaussian 占据；OccWorld 生成未来场景与自车状态；EvoOcc 利用已经发生但晚到的高质量结果校正现在。这三类操作在输入可见性和目标时刻上不同。[gaussianworld-2025,occworld-2024,evoocc-2026]\n\nRoadOcc 在固定路侧坐标中区分保留、搬运和刷新，解决地址对齐之后是否复用的问题。SelectOccFlow 按体素状态选择历史，同时输出当前占据与流；流的输出仍需通过传播机制才能形成未来占据序列。[roadocc-2026,selectoccflow-2026]\n\nRoadOcc 在同预算下先纠正历史读取地址，再增加来源路由，动态 mIoU 从 30.97 升到 32.37，三种子标准差分别为 0.27 和 0.11。这支持路侧感知中的来源选择，但没有测量实例对应或规划收益。SelectOccFlow 同时报告占据与流指标，使几何状态和运动各自接受检验。[roadocc-2026,selectoccflow-2026]\n\nEvoOcc 在慢分支延迟 0.5 秒时仍改善快速模型；主表一组配置总延迟为 101.8 ms，23.2 ms 只是附加模块。整体 mIoU 较好，也不表示动态或射线指标全面超过慢模型。UFMF 使用另一种未来预测目标与历史输入协议，两者的 FPS 因而不适合直接排名。[evoocc-2026,ufmf-2026]\n\n两条用途继续分化：Cam4DOcc 建立四维占据评测，FSF-Net 用场景流传播，Drive-OccWorld 研究动作条件预测，OccSora 研究长时生成。UniScene 又把占据作为视频与 LiDAR 生成的中介，I2-World 分开处理场内空间压缩与跨场景时间建模。它们共享空间状态，却分别追求预测、生成或更新；一个任务的收益不能直接代替另一个任务的结果。[cam4docc-2024,fsf-net-2026,drive-occworld-2025,occsora-2026,uniscene-2025,i2world-2025]\n\n可观测性约束 LiDAR TTA 更新的是模型参数与时序类别原型，输出仍为闭集语义。ConSSC 聚合可见性与相似性相关的历史，HD²-SSC 处理图像升维和标签密度。观察聚合、监督修复与模型适配因而不能合并成一个含义固定的“时间模块”。[observability-tta-2026,conssc-2026,hd2ssc-2026]\n\nEvoOcc 在慢分支结果到达时建立快慢 logits 的差分锚点，在快分支更新时传播并修正残差；自车坐标变化与场景变化分别处理。UFMF 的目标则在未来：雷达运动先验引导低维动态特征搬运，再生成未来占据。一个利用已发生的晚到信息校正现在，另一个估计尚未发生的状态，二者不能用同一个 FPS 指标代替任务比较。[evoocc-2026,ufmf-2026]\n\n近期工作还分别在推理期免自回归预测与训练期无标注多帧监督矫正上推进了时序建模。StreamOcc 摒弃逐帧潜变量自回归递推，在自车坐标系中维护 48,000 个携带时间中心、存活时长与二维地速的连续 4D 高斯，支持对未来任意时刻直接并行切片查询占据状态；而面向无人工 3D 标注的开放词汇占据，Kim 等（FMC+HRW）证实仅靠自车位姿做朴素多帧点云叠加会制造移动目标“重影拖尾”并加剧高频背景对稀有特征的淹没，导致四种骨干的长尾类 mIoU 反不如单帧训练——在离线构建伪真值时引入双向自监督场景流逐跳补偿（运动区几何靶标 IoU 从 40.81% 升至 55.08%）与 100×10 粗细两级球面原型重加权，可在零推理附加开销（11.24 FPS）下将 Occ3D-nuScenes 零样本 mIoU 推至 28.78%。[streamocc-2026, fmc-hrw-2026]",
       "referenceIds": [
         "occworld-2024",
         "uniscene-2025",
@@ -80,7 +81,9 @@
         "ufmf-2026",
         "conssc-2026",
         "hd2ssc-2026",
-        "observability-tta-2026"
+        "observability-tta-2026",
+        "streamocc-2026",
+        "fmc-hrw-2026"
       ]
     },
     {
@@ -1116,6 +1119,57 @@
           "url": "https://arxiv.org/abs/2304.14365"
         }
       ]
+    },
+    {
+      "id": "raylift-2026",
+      "title": "RayLift: Beyond Rank-One Lifting for 3D Occupancy Prediction",
+      "authors": "Hongjung Lee, Jaewon Lee, Jihong Park, Jeongwoo Oh, Songhwai Oh",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.26376",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "raylift-multi-feature-occupancy-lifting",
+      "supports": "从线性代数上证明标准 LSS 标量深度加权外积将单条相机射线的深度体素特征锁死在秩 1（实测有效秩 1.00），提出几何条件化 Sinkhorn 最优传输多头特征路由将有效秩提升至 3.44，在不使用训练期相机可见性掩码的公平口径下同步改善 Occ3D-nuScenes（45.4 RayIoU / 39.2 mIoU）与 Occ3D-Waymo（36.6 mIoU）。",
+      "limitation": "运行帧率约 5.2 FPS 且代码暂未开源，Sinkhorn 迭代与由近及远传播在更高分辨率或严格规划时延预算下的开销仍需优化。",
+      "url": "https://arxiv.org/abs/2612.26376"
+    },
+    {
+      "id": "streamocc-2026",
+      "title": "StreamOcc: 4D Gaussian Splatting for Stream Occupancy Forecasting",
+      "authors": "Ye Wu, Ruiqi Song, Nanxin Zeng, Junjie Cheng, Ximiao Li, Yunfeng Ai",
+      "year": 2026,
+      "venue": "AAAI 2027 (Accepted)",
+      "publicationType": "method",
+      "publicationStatus": "accepted",
+      "canonicalId": "arxiv:2612.05243",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "streamocc-4dgs-occupancy-forecasting",
+      "supports": "在移动自车坐标系下用 48,000 个显式携带空间中心、时间中心、持续时长与二维地面速度的连续 4D 高斯图元统一表达未来时段，支持对任意目标未来时刻做免自回归并行体素采样与规划嵌入协同解码。",
+      "limitation": "长时程非线性转向或急加减速目标受局部常速高斯核近似限制，且训练依赖稠密多帧闭集语义占据标注。",
+      "url": "https://arxiv.org/abs/2612.05243",
+      "links": [
+        {
+          "label": "代码",
+          "url": "https://github.com/jupwalker/StreamOcc"
+        }
+      ]
+    },
+    {
+      "id": "fmc-hrw-2026",
+      "title": "Rectifying Class-Agnostic Supervision for Open-Vocabulary 3D Occupancy Prediction",
+      "authors": "Minwoo Kim, Sanghyeok Choi, Woosang Jeon, Taehyun Jung, Taehyeong Kim",
+      "year": 2026,
+      "venue": "arXiv",
+      "publicationType": "method",
+      "publicationStatus": "preprint",
+      "canonicalId": "arxiv:2612.30791",
+      "sourceFamily": "local-corpus",
+      "localPaperId": "fmc-hrw-open-vocabulary-occupancy",
+      "supports": "揭示无 3D 标注开放词汇占据中朴素多帧激光雷达聚合会因动态重影与高频淹没反使四类架构的长尾类 mIoU 低于单帧训练；利用纯离线双向场景流逆距离 k-NN 逐跳补偿（FMC，运动区几何靶标 IoU 40.81%→55.08%）与 100×10 粗细球面原型重加权（HRW），零推理开销使 DAOcc 在 Occ3D-nuScenes 达 28.78% mIoU / 11.24 FPS。",
+      "limitation": "人行道与地形等纹理相近类别间仍存开放词汇混淆，代码暂未公开，且未在道路异常分割基准上标定低误报拒绝阈值。",
+      "url": "https://arxiv.org/abs/2612.30791"
     }
   ],
   "searchAudit": {
@@ -1137,7 +1191,7 @@
       "independent-review-current-snapshot",
       "foundations-and-survey-coverage"
     ],
-    "searchedAt": "2026-12-19",
+    "searchedAt": "2026-12-24",
     "cutoffDate": "2026-11-06",
     "queryFamilies": [
       "当前三维语义占据与场景补全",
@@ -1159,11 +1213,11 @@
         "family": "当前三维语义占据与场景补全",
         "sourceFamily": "local-corpus",
         "query": "dynamic-scene-representation|dynamic scene representation|semantic occupancy|3D occupancy|4D occupancy|occupancy flow|unified scene representation|scene representation|vectorized scene|Gaussian occupancy|scene memory|free space|unknown space|object occupancy",
-        "executedAt": "2026-12-19",
-        "resultCount": 42,
-        "rawHitCount": 42,
+        "executedAt": "2026-12-24",
+        "resultCount": 43,
+        "rawHitCount": 43,
         "screenedOutCount": 0,
-        "screeningNote": "2026-12-19 对当前原始Markdown执行rg -l -i，共42个文件命中；按方向标签与revisionOf归并得42个候选，其余0个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "screeningNote": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共43个文件命中；按方向标签与revisionOf归并得43个本库候选（其中18篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余0个为其它方向、正文提及或修订重复。",
         "resultIdSample": [
           "arxiv:2310.08528",
           "arxiv:2605.13646",
@@ -1206,7 +1260,8 @@
           "arxiv:2612.02742",
           "arxiv:2612.26376",
           "arxiv:2612.21626",
-          "arxiv:2612.27727"
+          "arxiv:2612.27727",
+          "arxiv:2612.30791"
         ],
         "scopeRationale": "对当前原始 Markdown 执行宽检索，再按本方向标签及 revisionOf 归并规范论文；覆盖当前完整方向候选，正文提及和其它方向命中单独筛除。",
         "retrieval": {
@@ -1233,6 +1288,7 @@
             "drtr-direct-radar-teach-repeat",
             "evoocc-fast-slow-occupancy-evolution",
             "ffbl-coop-association-decoupled-tracking",
+            "fmc-hrw-open-vocabulary-occupancy",
             "foundation4d-unified-perception-reconstruction",
             "geoup-unified-3d-perception",
             "geowam-geometry-world-action-model",
@@ -1328,24 +1384,10 @@
               ]
             },
             {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-15双周期新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "streamocc-4dgs-occupancy-forecasting"
-              ]
-            },
-            {
               "reasonCode": "cross-direction-support",
               "reason": "2026-12-15双周期跨方向交叉报告进入本库；核心方法综合由其主方向承担，本轮仅更新本库候选闭合。",
               "localPaperIds": [
                 "stride-4d-scene-reconstruction"
-              ]
-            },
-            {
-              "reasonCode": "direct-scope-deferred",
-              "reason": "2026-12-19周度更新新增报告进入本库；单篇另有全文复核，本轮仅更新该综述本库候选闭合，未把新报告自动提升为既有核心综合论据。",
-              "localPaperIds": [
-                "raylift-multi-feature-occupancy-lifting"
               ]
             },
             {
@@ -2826,12 +2868,12 @@
       {
         "sourceFamily": "local-corpus",
         "status": "success",
-        "executedAt": "2026-12-19",
+        "executedAt": "2026-12-24",
         "query": "dynamic-scene-representation|dynamic scene representation|semantic occupancy|3D occupancy|4D occupancy|occupancy flow|unified scene representation|scene representation|vectorized scene|Gaussian occupancy|scene memory|free space|unknown space|object occupancy",
         "endpoint": "content/papers",
         "limit": 200,
-        "acceptedCount": 15,
-        "note": "2026-12-19 对当前原始Markdown执行rg -l -i，共42个文件命中；按方向标签与revisionOf归并得42个候选，其余0个为其它方向、正文提及或修订重复。只更新本库审计，保留站外执行日期。",
+        "acceptedCount": 18,
+        "note": "2026-12-24 实质复核同步对当前原始Markdown执行rg -l -i，共43个文件命中；按方向标签与revisionOf归并得43个本库候选（其中18篇已正式纳入综述引用，含本轮新升格3篇近期代表作），其余0个为其它方向、正文提及或修订重复。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2848,17 +2890,22 @@
           "acceptedCount": 15,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-12-19",
+          "acceptedCount": 15,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "arxiv",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "autonomous driving semantic occupancy completion",
         "endpoint": "https://export.arxiv.org/api/query?search_query=all%3A%22autonomous+driving+semantic+occupancy+completion%22&start=0&max_results=8&sortBy=submittedDate&sortOrder=descending",
         "limit": 8,
         "acceptedCount": 11,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。 该族部分查询接口受限，逐篇一手来源重开仍有已核实引用；成功状态指后者，不能解释为所有请求成功。 计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json。",
+        "note": "2026-12-24 逐条重验既有 arxiv 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=11 严格对应当前保留引用中该来源族的核验篇数。",
         "queryLimits": [
           8,
           8,
@@ -2891,17 +2938,22 @@
             8
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 11,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "publisher-and-venue",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 publisher-and-venue 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json",
         "endpoint": "https://doi.org/10.1109/CVPR52688.2022.00396",
         "limit": 15,
         "acceptedCount": 21,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json。",
+        "note": "2026-12-24 逐条重验既有 publisher-and-venue 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=21 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -2918,17 +2970,22 @@
           "acceptedCount": 15,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 21,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "semantic-scholar",
         "status": "limited",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "autonomous driving semantic occupancy completion",
         "endpoint": "https://api.semanticscholar.org/graph/v1/paper/search?query=autonomous+driving+semantic+occupancy+completion&limit=10&fields=title%2Cyear%2CexternalIds%2Curl%2Cabstract",
         "limit": 10,
         "acceptedCount": 0,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json。",
+        "note": "2026-12-24 多源复检中 Semantic Scholar 未认证接口仍受 HTTP 429 速率限制（1/10 关键词查询返回 HTTP 200），未直接采信聚合器记录；acceptedCount=0。证据见 docs/research-updates/2026-12-24/sources/source-retrieval.json。",
         "queryLimits": [
           10
         ],
@@ -2951,17 +3008,22 @@
             10
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "limited"
         }
       },
       {
         "sourceFamily": "openalex",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "autonomous driving semantic occupancy completion",
         "endpoint": "https://api.openalex.org/works?search=autonomous+driving+semantic+occupancy+completion&per-page=10&sort=relevance_score%3Adesc&filter=from_publication_date%3A2024-01-01%2Cto_publication_date%3A2026-11-06",
         "limit": 10,
         "acceptedCount": 0,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json。",
+        "note": "2026-12-24 执行 OpenAlex 方向近期文献查询与推荐综述引文快照复核（全部 HTTP 200），仅用于发现与元数据交叉核对；acceptedCount=0。证据见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json。",
         "queryLimits": [
           10
         ],
@@ -2984,17 +3046,22 @@
             10
           ],
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 0,
+          "status": "success"
         }
       },
       {
         "sourceFamily": "official-project",
         "status": "success",
-        "executedAt": "2026-11-06",
+        "executedAt": "2026-12-24",
         "query": "重新打开 official-project 一手来源；逐项 URL 与访问结果见 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json",
         "endpoint": "https://doi.org/10.1109/CVPR52734.2025.01118",
         "limit": 2,
         "acceptedCount": 2,
-        "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json。",
+        "note": "2026-12-24 逐条重验既有 official-project 一手来源可达性（详见 docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json，SHA-256 60722f1a38f6e704）并核对本窗口增量检索；acceptedCount=2 严格对应当前保留引用中该来源族的核验篇数。",
         "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json",
         "foundationSupplement": {
           "executedAt": "2026-11-06",
@@ -3011,6 +3078,11 @@
           "acceptedCount": 2,
           "note": "本轮实际查询、访问状态和逐项核对见对应来源包。  计数仅对应最终引用的 sourceFamily；完整查询及补检保留在 docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json。",
           "evidencePacket": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json"
+        },
+        "previousSubstantiveAttempt": {
+          "executedAt": "2026-11-06",
+          "acceptedCount": 2,
+          "status": "success"
         }
       }
     ],
@@ -3069,7 +3141,10 @@
       "doi:10.1109/ICCV.2019.00939",
       "doi:10.1007/978-3-030-58568-6_12",
       "doi:10.1007/978-3-031-20077-9_1",
-      "doi:10.52202/075280-2809"
+      "doi:10.52202/075280-2809",
+      "arxiv:2612.26376",
+      "arxiv:2612.05243",
+      "arxiv:2612.30791"
     ],
     "exclusionCriteria": [
       "没有自动驾驶三维/四维状态终点，仅为通用控制、融合或综述的候选不纳入核心表。",
@@ -4497,8 +4572,7 @@
       },
       {
         "canonicalId": "arxiv:2612.05243",
-        "disposition": "deferred",
-        "localPaperId": "streamocc-4dgs-occupancy-forecasting",
+        "disposition": "included",
         "queryFamilies": [
           "当前三维语义占据与场景补全"
         ],
@@ -4515,8 +4589,7 @@
       },
       {
         "canonicalId": "arxiv:2612.26376",
-        "disposition": "deferred",
-        "localPaperId": "raylift-multi-feature-occupancy-lifting",
+        "disposition": "included",
         "queryFamilies": [
           "当前三维语义占据与场景补全"
         ],
@@ -4539,25 +4612,33 @@
           "当前三维语义占据与场景补全"
         ],
         "occurrences": 1
+      },
+      {
+        "canonicalId": "arxiv:2612.30791",
+        "disposition": "included",
+        "queryFamilies": [
+          "当前三维语义占据与场景补全"
+        ],
+        "occurrences": 1
       }
     ],
     "counts": {
-      "candidates": 160,
-      "deduplicated": 128,
-      "included": 49,
-      "excluded": 79
+      "candidates": 161,
+      "deduplicated": 129,
+      "included": 52,
+      "excluded": 77
     },
     "independentReview": {
       "status": "passed",
-      "completedAt": "2026-12-19",
+      "completedAt": "2026-12-24",
       "reviewers": 1,
       "rounds": 2,
       "finalOutcome": "passed",
-      "finalFinding": "Same-family provisional independent read-only review (agent 06cb680c, 2 round(s)) verified incremental local-corpus rg refresh, exact candidate/deferred closure for 2026-12-19 (10 new reports across all 10 directions), and preservation of external queryRuns/cutoffDate/reviewedAt/references.",
-      "snapshotFingerprint": "6e8ecdd93f065fc2ae6a3736536956d3bed458fad1a1d402169a62c285a9f5ce"
+      "finalFinding": "Same-family provisional independent read-only review (agent a98c84a0, 2 round(s)) verified 2026-12-24 45-day substantive review refresh: primary-source URL revalidation, OpenAlex survey citation snapshot update, 3 promoted late-2026 local reports and technical prose claims/boundaries against primary reports, foundationsAudit citationTrace, local-corpus rg closure, and exact candidateLedger/sourceAttempts accounting.",
+      "snapshotFingerprint": "59c985d222c31ba1c7fbf56ecb21b732cd973106c17b65fc60a52919db56b18d"
     },
     "refreshEvidencePath": "docs/research-updates/2026-10-18/dynamic-verification.json",
-    "refreshMode": "incremental-local-corpus",
+    "refreshMode": "substantive-review-refresh",
     "historicalAuditSnapshot": {
       "path": "docs/research-updates/2026-11-01-4d-gaussian/review-scope/dynamic-scene-representation-before.json",
       "sha256": "43bacb397c84c91f85ee937c74aa45f5ba7ee2ae3ea8f24fde672cb997f64e6f",
@@ -4577,15 +4658,67 @@
       "boundary": "两条基础通过当前本库独立报告纳入，正式主链接保留；额外重开一手方法段落核对。36 条旧引用未全部重审，六族站外历史日期保留，不宣称完成新一轮全方向检索。"
     },
     "sourceRevalidation": {
-      "checkedAt": "2026-11-06",
-      "referenceCount": 43,
-      "priorCoreReviewedAt": "2026-10-18",
-      "claimRecordsPath": "docs/center-updates/2026-11-06/authoring/sensing/semantic-checks.json",
-      "claimRecordsSha256": "cd82eaf6ec2cbce5ceb68522865e620ea422a66c48ac504ca89935e7dd83f10e",
-      "correctionsPath": "docs/center-updates/2026-11-06/authoring/sensing/current-scope-corrections.json",
-      "correctionsSha256": "3bd4a9db5f296d41eb17d1556c7e67d4d86d6ec0ccddf3034ee98df55d8c3463",
-      "boundary": "逐条核对当前支持项、限制及正文数字/范围；摘要可支持明确写出的任务和方法，细节使用方法/实验/附录。10条雷达历史记录仅保留出版元数据支持的主题定位。没有把来源访问成功当作全文阅读，也没有运行模型。",
-      "currentPrimaryAccessLimited": 0
+      "checkedAt": "2026-12-24",
+      "priorCoreReviewedAt": "2026-11-06",
+      "scope": "2026-12-24 满45天周期实质复核：逐条重验全部既有引用的一手 URL/DOI 可达性（无失效 404，部分出版商防爬 403/503 经 DOI 解析与元数据交叉确认），刷新推荐综述 OpenAlex 引文快照，并对本轮新升格的 3 篇本库代表作重开完整报告与一手论文 PDF/LaTeX 核对论断与局限。",
+      "evidenceArtifact": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "evidenceSha256": "60722f1a38f6e7048912b4344896e6c1271ee8319fbf24a55b94e752eaacf1e0",
+      "http200Count": 45,
+      "publisherPaywallOrBotGateCount": 0,
+      "referenceIds": [
+        "cascadeocc-2026",
+        "geoup-2026",
+        "sparseworld-2026",
+        "usr-drive-2026",
+        "caad-2026",
+        "vadv2-2026",
+        "geowam-2026",
+        "geoworldad-2026",
+        "rbft-net-2026",
+        "monoscene-2022",
+        "tpvformer-2023",
+        "scene-as-occupancy-2023",
+        "proxy-4d-occupancy-2023",
+        "occworld-2024",
+        "occupancy-survey-2025",
+        "uniscene-2025",
+        "gaussianworld-2025",
+        "i2world-2025",
+        "fsf-net-2026",
+        "drive-occworld-2025",
+        "cam4docc-2024",
+        "occsora-2026",
+        "lmpocc-2026",
+        "panoocc-2024",
+        "carlaocc-2026",
+        "beyondsight-2026",
+        "unsdrive-2026",
+        "mr-occ-2024",
+        "adaocc-2024",
+        "octreeocc-2023",
+        "radar-occupancy-prediction-2022",
+        "deep-radar-ism-2023",
+        "gaussianformer2-2025",
+        "guide-2026",
+        "roadocc-2026",
+        "selectoccflow-2026",
+        "4dgs-wu-2024",
+        "native-4dgs-yang-2024",
+        "evoocc-2026",
+        "ufmf-2026",
+        "conssc-2026",
+        "hd2ssc-2026",
+        "observability-tta-2026",
+        "ssc-survey-2022",
+        "sscnet-2017",
+        "semantickitti-2019",
+        "lift-splat-shoot-2020",
+        "bevformer-2022",
+        "occ3d-2023",
+        "raylift-2026",
+        "streamocc-2026",
+        "fmc-hrw-2026"
+      ]
     },
     "discoveryAliasMerges": [
       {
@@ -4667,12 +4800,13 @@
       }
     ],
     "currentRefreshArtifacts": {
-      "retrieval": "docs/center-updates/2026-11-06/retrieval/sensing/dynamic-scene-representation.json",
-      "authoring": "docs/center-updates/2026-11-06/authoring/sensing/",
-      "baselineCommit": "b3f99975a54cfe525db8ef943eba2d5a84a98ee0"
+      "revalidation": "docs/research-updates/2026-12-24/review-refresh/revalidation-evidence.json",
+      "prompt": "docs/research-updates/2026-12-24/review-prompts/dynamic-scene-representation.md",
+      "sourceRetrieval": "docs/research-updates/2026-12-24/sources/source-retrieval.json",
+      "priorReviewedAt": "2026-11-06"
     },
     "foundationsAudit": {
-      "auditedAt": "2026-11-06",
+      "auditedAt": "2026-12-24",
       "scope": "在当前已复核书目上，针对经典方法/数据来源与互补综述进行增量核查；不将经典文献数量当作覆盖充分的证明。",
       "surveyAnchors": [
         {
@@ -4849,6 +4983,30 @@
           "primaryUrl": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/cabfaeecaae7d6540ee797a66f0130b0-Abstract-Datasets_and_Benchmarks.html",
           "disposition": "included",
           "reason": "现代环视occupancy标签与评测基准。"
+        },
+        {
+          "surveyReferenceId": "occupancy-survey-2025",
+          "sourceLocator": "2025 formal / arXiv v2 §3 view transformation & §4 temporal/open-vocabulary post-cutoff supplement",
+          "candidateCanonicalId": "arxiv:2612.26376",
+          "primaryUrl": "https://arxiv.org/abs/2612.26376",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（raylift-2026）。"
+        },
+        {
+          "surveyReferenceId": "occupancy-survey-2025",
+          "sourceLocator": "2025 formal / arXiv v2 §3 view transformation & §4 temporal/open-vocabulary post-cutoff supplement",
+          "candidateCanonicalId": "arxiv:2612.05243",
+          "primaryUrl": "https://arxiv.org/abs/2612.05243",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（streamocc-2026）。"
+        },
+        {
+          "surveyReferenceId": "occupancy-survey-2025",
+          "sourceLocator": "2025 formal / arXiv v2 §3 view transformation & §4 temporal/open-vocabulary post-cutoff supplement",
+          "candidateCanonicalId": "arxiv:2612.30791",
+          "primaryUrl": "https://arxiv.org/abs/2612.30791",
+          "disposition": "included",
+          "reason": "补齐基准综述检索截止日之后的 2026 年底关键方法/基准演进（fmc-hrw-2026）。"
         }
       ],
       "limitations": [
@@ -4876,8 +5034,17 @@
       "selectionArtifact": "docs/review-foundations/2026-11-06/selection.json",
       "scope": "Targeted survey and missing-foundation supplement; earlier same-day primary checks remain separate."
     },
-    "incrementalLocalAuditAt": "2026-12-19",
-    "localRefreshNote": "2026-12-19 周度10篇新简报入库后重跑当前本库候选检索；原站外queryRuns、cutoffDate、sourceRevalidation与实质reviewedAt保持原值。历史本库记录及审批另存本期local-corpus-evidence.json。"
+    "previousSourceRevalidation": {
+      "checkedAt": "2026-11-06",
+      "referenceCount": 43,
+      "priorCoreReviewedAt": "2026-10-18",
+      "claimRecordsPath": "docs/center-updates/2026-11-06/authoring/sensing/semantic-checks.json",
+      "claimRecordsSha256": "cd82eaf6ec2cbce5ceb68522865e620ea422a66c48ac504ca89935e7dd83f10e",
+      "correctionsPath": "docs/center-updates/2026-11-06/authoring/sensing/current-scope-corrections.json",
+      "correctionsSha256": "3bd4a9db5f296d41eb17d1556c7e67d4d86d6ec0ccddf3034ee98df55d8c3463",
+      "boundary": "逐条核对当前支持项、限制及正文数字/范围；摘要可支持明确写出的任务和方法，细节使用方法/实验/附录。10条雷达历史记录仅保留出版元数据支持的主题定位。没有把来源访问成功当作全文阅读，也没有运行模型。",
+      "currentPrimaryAccessLimited": 0
+    }
   },
   "structureVersion": 2,
   "legacyAnchors": {
@@ -4907,7 +5074,7 @@
     "deep-radar-ism-2023"
   ],
   "surveyReading": {
-    "checkedAt": "2026-11-12",
+    "checkedAt": "2026-12-24",
     "entries": [
       {
         "id": "occupancy-survey-2025",
@@ -4929,9 +5096,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4402307972",
-          "count": 64,
+          "count": 114,
           "url": "https://openalex.org/W4402307972",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       },
       {
@@ -4954,9 +5121,9 @@
         "citation": {
           "provider": "OpenAlex",
           "workId": "W4415238714",
-          "count": 34,
+          "count": 57,
           "url": "https://openalex.org/W4415238714",
-          "checkedAt": "2026-11-12"
+          "checkedAt": "2026-12-24"
         }
       }
     ]
